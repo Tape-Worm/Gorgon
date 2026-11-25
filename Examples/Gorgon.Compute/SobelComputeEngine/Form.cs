@@ -24,6 +24,9 @@
 // Created: August 3, 2017 12:44:06 PM
 // 
 
+using System;
+using System.ComponentModel;
+using System.Windows.Forms;
 using Gorgon.Examples.Properties;
 using Gorgon.Graphics;
 using Gorgon.Graphics.Core;
@@ -49,23 +52,15 @@ namespace Gorgon.Examples;
 public partial class Form
     : System.Windows.Forms.Form
 {
-
-    // The graphics interface for the application.
-    private GorgonGraphics _graphics;
-    // The renderer used to display our textures.
-    private GraphicsRenderer _renderer;
-    // The texture that we will process.
-    private GorgonTexture2DView _sourceTexture;
-    // The output texture.
-    private GorgonTexture2D _outputTexture;
-    // The sobel edge detection functionality.
-    private Sobel _sobel;
-    // The shader used to render the sobel edge detection.
-    private GorgonComputeShader _sobelShader;
-    // The output view for the output texture.
-    private GorgonTexture2DView _outputView;
-    // The output uav for the output texture.
-    private GorgonTexture2DReadWriteView _outputUav;
+    /// <summary>
+    /// Property to return the graphics interface for rendering.
+    /// </summary>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public required GraphicsRenderer Renderer
+    {
+        get;
+        init;
+    }
 
     /// <summary>
     /// Handles the Click event of the ButtonImagePath control.
@@ -75,61 +70,38 @@ public partial class Form
     private void ButtonImagePath_Click(object sender, EventArgs e)
     {
         Cursor.Current = Cursors.WaitCursor;
-
-        IGorgonImage image = null;
-        GorgonCodecPng png = new();
-
+               
         try
-        {
+        {            
             if (DialogOpenPng.ShowDialog(this) != DialogResult.OK)
             {
                 return;
             }
 
+            GorgonCodecPng png = new();
+
             TextImagePath.Text = DialogOpenPng.FileName;
-            _sourceTexture?.Texture?.Dispose();
-            _outputTexture?.Dispose();
-            _sourceTexture = null;
-            _outputTexture = null;
+            LabelInstructions.Text = $"Loading '{DialogOpenPng.FileName}'";
+            LabelInstructions.Refresh();
 
-            image = png.FromFile(DialogOpenPng.FileName);
-            _sourceTexture = image.BeginUpdate()
-                                  .ConvertToFormat(BufferFormat.R8G8B8A8_UNorm)
-                                  .EndUpdate()
-                                  .ToTexture2D(_graphics,
-                                               new GorgonTexture2DLoadOptions
-                                               {
-                                                   Name =
-                                                       Path.GetFileNameWithoutExtension(DialogOpenPng.FileName)
-                                               }).GetShaderResourceView();
+            using IGorgonImage image = png.FromFile(DialogOpenPng.FileName);
 
-            _outputTexture = new GorgonTexture2D(_graphics,
-                                                 new GorgonTexture2DInfo(_sourceTexture)
-                                                 {
-                                                     Name = "Output",
-                                                     Format = BufferFormat.R8G8B8A8_Typeless,
-                                                     Binding = TextureBinding.ShaderResource | TextureBinding.ReadWriteView
-                                                 });
-
-            // Get an SRV for the output texture so we can render it later.
-            _outputView = _outputTexture.GetShaderResourceView(BufferFormat.R8G8B8A8_UNorm);
-
-            // Get a UAV for the output.
-            _outputUav = _outputTexture.GetReadWriteView(BufferFormat.R32_UInt);
-
-            // Process the newly loaded texture.
-            _sobel.Process(_sourceTexture, _outputUav, TrackThickness.Value, TrackThreshold.Value / 100.0f);
+            Renderer.SetSourceTexture(image);
+            Renderer.SobelThickness = TrackThickness.Value;
+            Renderer.SobelThreshold = TrackThreshold.Value / 100.0f;
 
             TrackThreshold.Enabled = TrackThickness.Enabled = true;
+            LabelInstructions.Visible = false;
         }
         catch (Exception ex)
         {
             GorgonDialogs.Error(this, ex);
             TrackThreshold.Enabled = TrackThickness.Enabled = false;
+            LabelInstructions.Text = "Load an image to apply the Sobel shader.";
+            LabelInstructions.Visible = true;
         }
         finally
-        {
-            image?.Dispose();
+        {            
             Cursor.Current = Cursors.Default;
         }
     }
@@ -140,7 +112,7 @@ public partial class Form
     /// <returns><b>true</b> to continue rendering, <b>false</b> to stop.</returns>
     private bool Idle()
     {
-        _renderer.Render(_sourceTexture, _outputView);
+        Renderer.Render();
 
         return true;
     }
@@ -152,36 +124,8 @@ public partial class Form
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void TrackThreshold_ValueChanged(object sender, EventArgs e)
     {
-        if (_sourceTexture is null)
-        {
-            return;
-        }
-
-        Cursor.Current = Cursors.WaitCursor;
-
-        try
-        {
-            // Unfortunately, because the two interfaces are disconnected, we need to ensure that we're not using a resource on the graphics side 
-            // when we want access to it on the compute side. This needs to be fixed as it can be a bit on the slow side to constantly do this 
-            // every frame.
-            _sobel.Process(_sourceTexture, _outputUav, TrackThickness.Value, TrackThreshold.Value / 100.0f);
-
-            GorgonCodecPng png = new();
-            using GorgonTexture2D tempTexture = new(_graphics, new GorgonTexture2DInfo(_outputTexture)
-            {
-                Format = BufferFormat.R8G8B8A8_UNorm
-            });
-
-            _outputTexture.CopyTo(tempTexture);
-        }
-        catch (Exception ex)
-        {
-            GorgonDialogs.Error(this, ex);
-        }
-        finally
-        {
-            Cursor.Current = Cursors.Default;
-        }
+        Renderer.SobelThickness = TrackThickness.Value;
+        Renderer.SobelThreshold = TrackThreshold.Value / 100.0f;
     }
 
     /// <summary>
@@ -193,13 +137,6 @@ public partial class Form
         base.OnFormClosing(e);
 
         GorgonExample.Loop.Stop();
-
-        _sobel?.Dispose();
-        _sobelShader?.Dispose();
-        _outputTexture?.Dispose();
-        _sourceTexture?.Texture?.Dispose();
-        _renderer?.Dispose();
-        _graphics?.Dispose();
     }
 
     /// <summary>
@@ -214,29 +151,11 @@ public partial class Form
 
         try
         {
-            // Find out which devices we have installed in the system.
-            IReadOnlyList<IGorgonVideoAdapterInfo> deviceList = GorgonGraphics.EnumerateAdapters(log: GorgonExample.Log);
+            DialogOpenPng.InitialDirectory = GorgonExample.GetResourcePath("Textures").FullName;
 
-            if (deviceList.Count == 0)
-            {
-                GorgonDialogs.Error(this, "There are no suitable video adapters available in the system. This example is unable to continue and will now exit.");
-                Application.Exit();
-                return;
-            }
+            Renderer.SetPanel(PanelDisplay);
 
-            _graphics = new GorgonGraphics(deviceList[0], log: GorgonExample.Log);
-            _renderer = new GraphicsRenderer(_graphics);
-            _renderer.SetPanel(PanelDisplay);
-
-            // Load the compute shader.
-#if DEBUG
-            _sobelShader = GorgonShaderFactory.Compile<GorgonComputeShader>(_graphics, Resources.ComputeShader, "SobelCS", true);
-#else
-            _sobelShader = GorgonShaderFactory.Compile<GorgonComputeShader>(_graphics, Resources.ComputeShader, "SobelCS");
-#endif
-            _sobel = new Sobel(_graphics, _sobelShader);
-
-            GorgonExample.LoadResources(_graphics);
+            GorgonExample.LoadResources(Renderer.Graphics);            
 
             GorgonExample.Loop.Run(Idle);
         }
@@ -255,5 +174,4 @@ public partial class Form
     /// Initializes a new instance of the <see cref="Form"/> class.
     /// </summary>
     public Form() => InitializeComponent();
-
 }

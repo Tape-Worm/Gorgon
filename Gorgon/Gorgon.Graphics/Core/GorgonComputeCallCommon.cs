@@ -26,6 +26,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Gorgon.Core;
+using Gorgon.Graphics.Core.Properties;
 
 namespace Gorgon.Graphics.Core;
 
@@ -67,7 +68,8 @@ public abstract class GorgonComputeCallCommon(GorgonComputePso pso)
 
     /// <inheritdoc cref="GorgonGraphicsCallCommon.AssignBuffers(ReadOnlySpan{GorgonUsedBuffer})" path="/summary"/>
     /// <inheritdoc cref="GorgonGraphicsCallCommon.AssignBuffers(ReadOnlySpan{GorgonUsedBuffer})" path="/param"/>
-    /// <inheritdoc cref="GorgonGraphicsCallCommon.AssignBuffers(ReadOnlySpan{GorgonUsedBuffer})" path="/exception"/>
+    /// <exception cref="GorgonException">Thrown if the <see cref="GorgonUsedBuffer.Shader"/> of any buffer in <paramref name="buffers"/> is not <see cref="ShaderStage.Compute"/>.</exception>
+    /// <exception cref="NullReferenceException">Thrown if the <see cref="GorgonUsedBuffer.Buffer"/> of any buffer in <paramref name="buffers"/> is <b>null</b>.</exception>
     /// <remarks>
     /// <para>
     /// This method is used to assign any buffers that are required by the call. For example, if the compute shader reads its input from a buffer, then that buffer needs to be assigned to the call 
@@ -118,12 +120,18 @@ public abstract class GorgonComputeCallCommon(GorgonComputePso pso)
                 throw new NullReferenceException();
             }
 
+            if (buffers[i].Shader != ShaderStage.Compute)
+            {
+                throw new GorgonException(GorgonResult.CannotBind, string.Format(Resources.GORGFX_ERR_INVALID_SHADER_TYPE, buffers[i].Shader, ShaderStage.Compute));
+            }
+
             UsedBuffers.Add(buffers[i]);
         }
     }
 
     /// <inheritdoc cref="GorgonGraphicsCallCommon.AssignBuffer(in GorgonUsedBuffer?)" path="/summary"/>
     /// <inheritdoc cref="GorgonGraphicsCallCommon.AssignBuffer(in GorgonUsedBuffer?)" path="/param"/>
+    /// <exception cref="GorgonException">Thrown if the <see cref="GorgonUsedBuffer.Shader"/> of the <paramref name="buffer"/> is not <see cref="ShaderStage.Compute"/>.</exception>
     /// <remarks>
     /// <para>
     /// This method is used to assign a single buffer that is required by the call. For example, if the compute shader reads its input from a buffer, then that buffer needs to be assigned to the 
@@ -143,13 +151,19 @@ public abstract class GorgonComputeCallCommon(GorgonComputePso pso)
 
         if (buffer?.Buffer is not null)
         {
+            if (buffer.Value.Shader != ShaderStage.Compute)
+            {
+                throw new GorgonException(GorgonResult.CannotBind, string.Format(Resources.GORGFX_ERR_INVALID_SHADER_TYPE, buffer.Value.Shader, ShaderStage.Compute));
+            }
+
             UsedBuffers.Add(buffer.Value);
         }
     }
 
     /// <inheritdoc cref="GorgonGraphicsCallCommon.AssignTextures(ReadOnlySpan{GorgonUsedTexture})" path="/summary"/>
     /// <inheritdoc cref="GorgonGraphicsCallCommon.AssignTextures(ReadOnlySpan{GorgonUsedTexture})" path="/param"/>
-    /// <inheritdoc cref="GorgonGraphicsCallCommon.AssignTextures(ReadOnlySpan{GorgonUsedTexture})" path="/exception"/>
+    /// <exception cref="GorgonException">Thrown if the <see cref="GorgonUsedTexture.Shader"/> of any texture in <paramref name="textures"/> is not <see cref="ShaderStage.Compute"/>.</exception>
+    /// <exception cref="NullReferenceException">Thrown if the <see cref="GorgonUsedTexture.Texture"/> of any texture in <paramref name="textures"/> is <b>null</b>.</exception>
     /// <remarks>
     /// <para>
     /// This method is used to assign any textures that are required by the call. For example, if the compute shader writes its output to a texture, then the texture needs to be assigned to the call 
@@ -176,12 +190,18 @@ public abstract class GorgonComputeCallCommon(GorgonComputePso pso)
                 throw new NullReferenceException();
             }
 
+            if (textures[i].Shader != ShaderStage.Compute)
+            {
+                throw new GorgonException(GorgonResult.CannotBind, string.Format(Resources.GORGFX_ERR_INVALID_SHADER_TYPE, textures[i].Shader, ShaderStage.Compute));
+            }
+
             UsedTextures.Add(textures[i]);
         }
     }
 
     /// <inheritdoc cref="GorgonGraphicsCallCommon.AssignTexture(in GorgonUsedTexture?)" path="/summary"/>
     /// <inheritdoc cref="GorgonGraphicsCallCommon.AssignTexture(in GorgonUsedTexture?)" path="/param"/>
+    /// <exception cref="GorgonException">Thrown if the <see cref="GorgonUsedTexture.Shader"/> of the <paramref name="texture"/> is not <see cref="ShaderStage.Compute"/>.</exception>
     /// <remarks>
     /// <para>
     /// This method is used to assign a single texture that is required by the call. For example, if the compute shader writes its output to a texture, then the texture needs to be assigned to the 
@@ -201,6 +221,11 @@ public abstract class GorgonComputeCallCommon(GorgonComputePso pso)
 
         if (texture?.Texture is not null)
         {
+            if (texture.Value.Shader != ShaderStage.Compute)
+            {
+                throw new GorgonException(GorgonResult.CannotBind, string.Format(Resources.GORGFX_ERR_INVALID_SHADER_TYPE, texture.Value.Shader, ShaderStage.Compute));
+            }
+
             UsedTextures.Add(texture.Value);
         }
     }

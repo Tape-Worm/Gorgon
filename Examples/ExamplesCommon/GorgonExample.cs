@@ -56,12 +56,12 @@ public static class GorgonExample
     //private static GorgonFontFactory _factory;
     // The font used for statistics.
     //private static GorgonFont _statsFont;    
-    // Blitter for displaying rendering.
-    private static GorgonTextureBlitter? _blitter;
     // The string containing our statistics.
     //private static readonly StringBuilder _statsText = new();
     // The main window for the application.
     private static FormMain? _mainForm;
+    // The texture blitter used to draw textures.
+    private static GorgonTextureBlitter? _blitter;
     // The lazy instance of the log file.
     private readonly static Lazy<IGorgonLog> _lazyLog = new(() =>
     {
@@ -119,6 +119,11 @@ public static class GorgonExample
         get;
         set;
     } = true;
+
+    /// <summary>
+    /// Property to return the blitter to draw a texture.
+    /// </summary>
+    public static GorgonTextureBlitter? Blitter => _blitter;
 
     ///// <summary>
     ///// Property to return the font factory used to handle font creation for our examples.
@@ -221,7 +226,7 @@ public static class GorgonExample
     /// <param name="list">The command list to use.</param>
     public static void BlitLogo(GorgonCommandList list)
     {
-        Debug.Assert(_blitter is not null, "Blitter not loaded.");
+        Debug.Assert(Blitter is not null, "Blitter not loaded.");
 
         if ((_logo is null) || (list.RenderTargets.Length < 1))
         {
@@ -233,7 +238,7 @@ public static class GorgonExample
 
         GorgonRectangle logoRegion = new(currentRtv.Texture.Width - _logo.Texture.Width - 5, currentRtv.Texture.Height - _logo.Texture.Height - 2, _logo.Texture.Width, _logo.Texture.Height);
 
-        _blitter.Blit(list, _logo, logoRegion, sampler: GorgonSampler.Linear(list.Graphics), blendState: GorgonBlendState.Default);
+        Blitter.Blit(list, _logo, logoRegion, sampler: GorgonSampler.Linear(list.Graphics), blendState: GorgonBlendState.Default);
     }
 
     /// <summary>

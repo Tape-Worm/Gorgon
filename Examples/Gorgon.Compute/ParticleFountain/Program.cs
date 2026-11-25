@@ -266,7 +266,7 @@ internal class Program
             return;
         }
 
-        _window.Text = $"FPS: {GorgonTiming.AverageFPS:0.0}, Delta: {(GorgonTiming.AverageDelta * 1000):0.000} msec.";
+        _window.Text = $"FPS: {GorgonTiming.AverageFPS:0.0}, Delta: {(GorgonTiming.AverageDelta * 1000):0.000} msec., Particles: {_particleCount}";
 
         _fpsTimer.Reset();
     }

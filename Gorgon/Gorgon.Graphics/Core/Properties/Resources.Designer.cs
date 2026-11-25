@@ -937,6 +937,15 @@ namespace Gorgon.Graphics.Core.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The shader type &apos;{0}&apos; cannot be used here.  Only the &apos;{1}&apos; shader type(s) are valid..
+        /// </summary>
+        internal static string GORGFX_ERR_INVALID_SHADER_TYPE {
+            get {
+                return ResourceManager.GetString("GORGFX_ERR_INVALID_SHADER_TYPE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The texture type {0} is not supported by virtual textures..
         /// </summary>
         internal static string GORGFX_ERR_INVALID_VIRTUAL_TEXTURE_TYPE {

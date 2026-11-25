@@ -56,7 +56,7 @@ public enum BufferUsage
     /// </summary>
     /// <remarks>
     /// <para>
-    /// This is the usage for a buffer that is only accessed through read/write views in the call, and is the usage assigned by the <see cref="GorgonUsedBuffer(GorgonShaderBufferRwView, ShaderStage)"/> 
+    /// This is the usage for a buffer that is only accessed through read/write views in the call, and is the usage assigned by the <see cref="GorgonUsedBuffer(GorgonShaderBufferRwView, ShaderStage, BufferUsage)"/> 
     /// constructor.
     /// </para>
     /// <para>

@@ -14,6 +14,7 @@
   <Folder Name="/Examples/Gorgon.ComputeEngine/">
     <Project Path="Examples/Gorgon.Compute/ComputeEngine/ComputeEngine.csproj" />
     <Project Path="Examples/Gorgon.Compute/ParticleFountain/ParticleFountain.csproj" />
+    <Project Path="Examples/Gorgon.Compute/SobelComputeEngine/SobelComputeEngine.csproj" />
   </Folder>
   <Folder Name="/Examples/Gorgon.Core.Windows/">
     <Project Path="Examples/Gorgon.Core.Windows/ComputerInfo/ComputerInfo.csproj" />

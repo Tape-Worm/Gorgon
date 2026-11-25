@@ -722,4 +722,7 @@ The format {1} is {2} bits or the incorrect data type.</value>
   <data name="GORGFX_ERR_DISPATCH_THREADGROUP_COUNT_TOO_HIGH" xml:space="preserve">
     <value>The maximum number for a dispatch thread group is {0}. The dispatch thread group counts are {1}x{2}x{3}.</value>
   </data>
+  <data name="GORGFX_ERR_INVALID_SHADER_TYPE" xml:space="preserve">
+    <value>The shader type '{0}' cannot be used here.  Only the '{1}' shader type(s) are valid.</value>
+  </data>
 </root>

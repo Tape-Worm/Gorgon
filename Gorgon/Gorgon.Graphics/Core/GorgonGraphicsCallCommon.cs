@@ -26,6 +26,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Gorgon.Core;
+using Gorgon.Graphics.Core.Properties;
 
 namespace Gorgon.Graphics.Core;
 
@@ -53,8 +54,8 @@ public readonly record struct GorgonUsedBuffer(GorgonGpuBufferCommon Buffer, Sha
     /// </summary>
     /// <param name="view">The read/write view containing the buffer being used.</param>
     /// <param name="stage"><inheritdoc cref="GorgonUsedBuffer(GorgonGpuBufferCommon, ShaderStage, BufferUsage)" path="/param[@name='Shader']"/></param>
-    /// <param name="usage"><inheritdoc cref="GorgonUsedBuffer(GorgonGpuBufferCommon, ShaderStage, BufferUsage)" path="/param[@name='Usage']"/></param>
-    public GorgonUsedBuffer(GorgonShaderBufferRwView view, ShaderStage stage, BufferUsage usage)
+    /// <param name="usage">The intended usage for the buffer. Leave this at its default when the buffer is only accessed through read/write views in the call, or pass <see cref="BufferUsage.ReadOnlyAndReadWrite"/> when the buffer is also read through a read-only view in the same call.</param>
+    public GorgonUsedBuffer(GorgonShaderBufferRwView view, ShaderStage stage, BufferUsage usage = BufferUsage.ReadWrite)
         : this(view.Buffer, stage, usage)
     {
     }
@@ -125,6 +126,9 @@ public readonly record struct GorgonUsedTexture(GorgonTextureCommon Texture, Sha
 /// <seealso cref="GorgonIndexedExecuteCall"/>
 public abstract class GorgonGraphicsCallCommon(GorgonGraphicsPso pso)
 {
+    // Allowed shader types for usage.
+    private static readonly string _allowedShaders = string.Join(", ", ShaderStage.Pixel, ShaderStage.Vertex, ShaderStage.Geometry, ShaderStage.Hull, ShaderStage.Domain);
+
     /// <summary>
     /// Property to return the list of buffers used in this call.
     /// </summary>
@@ -209,7 +213,8 @@ public abstract class GorgonGraphicsCallCommon(GorgonGraphicsPso pso)
     /// Function to assign the buffers to be used in the call.
     /// </summary>
     /// <param name="buffers">The buffers to assign to the call.</param>
-    /// <exception cref="NullReferenceException">Thrown if one of the elements in the list is not initialized with a buffer.</exception>
+    /// <exception cref="GorgonException">Thrown if the <see cref="GorgonUsedBuffer.Shader"/> of any buffer in <paramref name="buffers"/> is not <see cref="ShaderStage.Vertex"/>, <see cref="ShaderStage.Hull"/>, <see cref="ShaderStage.Domain"/>, <see cref="ShaderStage.Geometry"/> or <see cref="ShaderStage.Pixel"/>.</exception>
+    /// <exception cref="NullReferenceException">Thrown if the <see cref="GorgonUsedBuffer.Buffer"/> of any buffer in <paramref name="buffers"/> is <b>null</b>.</exception>
     /// <remarks>
     /// <para>
     /// This method is used to assign any buffers that are required by the call. For example, if the vertex shader reads its vertices from a buffer, then that buffer needs to be assigned to the call 
@@ -270,6 +275,11 @@ public abstract class GorgonGraphicsCallCommon(GorgonGraphicsPso pso)
                 throw new NullReferenceException();
             }
 
+            if (buffers[i].Shader is not ShaderStage.Pixel and not ShaderStage.Vertex and not ShaderStage.Geometry and not ShaderStage.Hull and not ShaderStage.Domain)
+            {
+                throw new GorgonException(GorgonResult.CannotBind, string.Format(Resources.GORGFX_ERR_INVALID_SHADER_TYPE, buffers[i].Shader, _allowedShaders));
+            }
+
             UsedBuffers.Add(buffers[i]);
         }
     }
@@ -278,6 +288,7 @@ public abstract class GorgonGraphicsCallCommon(GorgonGraphicsPso pso)
     /// Function to assign a single buffer to be used in the call.
     /// </summary>
     /// <param name="buffer">The buffer to assign.</param>
+    /// <exception cref="GorgonException">Thrown if the <see cref="GorgonUsedBuffer.Shader"/> of the <paramref name="buffer"/> is not <see cref="ShaderStage.Vertex"/>, <see cref="ShaderStage.Hull"/>, <see cref="ShaderStage.Domain"/>, <see cref="ShaderStage.Geometry"/> or <see cref="ShaderStage.Pixel"/>.</exception>
     /// <remarks>
     /// <para>
     /// This method is used to assign a single buffer that is required by the call. For example, if the vertex shader reads its vertices from a buffer, then that buffer needs to be assigned to the 
@@ -297,6 +308,11 @@ public abstract class GorgonGraphicsCallCommon(GorgonGraphicsPso pso)
 
         if (buffer?.Buffer is not null)
         {
+            if (buffer.Value.Shader is not ShaderStage.Pixel and not ShaderStage.Vertex and not ShaderStage.Geometry and not ShaderStage.Hull and not ShaderStage.Domain)
+            {
+                throw new GorgonException(GorgonResult.CannotBind, string.Format(Resources.GORGFX_ERR_INVALID_SHADER_TYPE, buffer.Value.Shader, _allowedShaders));
+            }
+
             UsedBuffers.Add(buffer.Value);
         }
     }
@@ -305,7 +321,8 @@ public abstract class GorgonGraphicsCallCommon(GorgonGraphicsPso pso)
     /// Function to assign the textures to be used in the call.
     /// </summary>
     /// <param name="textures">The textures to assign to the call.</param>
-    /// <exception cref="NullReferenceException">Thrown if one of the elements in the list is not initialized with a texture.</exception>
+    /// <exception cref="GorgonException">Thrown if the <see cref="GorgonUsedTexture.Shader"/> of any texture in <paramref name="textures"/> is not <see cref="ShaderStage.Vertex"/>, <see cref="ShaderStage.Hull"/>, <see cref="ShaderStage.Domain"/>, <see cref="ShaderStage.Geometry"/> or <see cref="ShaderStage.Pixel"/>.</exception>
+    /// <exception cref="NullReferenceException">Thrown if the <see cref="GorgonUsedTexture.Texture"/> of any texture in <paramref name="textures"/> is <b>null</b>.</exception>
     /// <remarks>
     /// <para>
     /// This method is used to assign any textures that are required by the call. For example, if a call requires a diffuse texture, then the texture needs to be assigned to the call using 
@@ -332,6 +349,11 @@ public abstract class GorgonGraphicsCallCommon(GorgonGraphicsPso pso)
                 throw new NullReferenceException();
             }
 
+            if (textures[i].Shader is not ShaderStage.Pixel and not ShaderStage.Vertex and not ShaderStage.Geometry and not ShaderStage.Hull and not ShaderStage.Domain)
+            {
+                throw new GorgonException(GorgonResult.CannotBind, string.Format(Resources.GORGFX_ERR_INVALID_SHADER_TYPE, textures[i].Shader, _allowedShaders));
+            }
+
             UsedTextures.Add(textures[i]);
         }
     }
@@ -340,6 +362,7 @@ public abstract class GorgonGraphicsCallCommon(GorgonGraphicsPso pso)
     /// Function to assign a single texture to be used in the call.
     /// </summary>
     /// <param name="texture">The texture to assign.</param>
+    /// <exception cref="GorgonException">Thrown if the <see cref="GorgonUsedTexture.Shader"/> of the <paramref name="texture"/> is not <see cref="ShaderStage.Vertex"/>, <see cref="ShaderStage.Hull"/>, <see cref="ShaderStage.Domain"/>, <see cref="ShaderStage.Geometry"/> or <see cref="ShaderStage.Pixel"/>.</exception>
     /// <remarks>
     /// <para>
     /// This method is used to assign a single texture that is required by the call. For example, if a call requires a diffuse texture, then the texture needs to be assigned to the call using 
@@ -359,6 +382,11 @@ public abstract class GorgonGraphicsCallCommon(GorgonGraphicsPso pso)
 
         if (texture?.Texture is not null)
         {
+            if (texture.Value.Shader is not ShaderStage.Pixel and not ShaderStage.Vertex and not ShaderStage.Geometry and not ShaderStage.Hull and not ShaderStage.Domain)
+            {
+                throw new GorgonException(GorgonResult.CannotBind, string.Format(Resources.GORGFX_ERR_INVALID_SHADER_TYPE, texture.Value.Shader, _allowedShaders));
+            }
+
             UsedTextures.Add(texture.Value);
         }
     }
