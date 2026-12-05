@@ -115,6 +115,7 @@ public sealed unsafe class GorgonCommandList
     private readonly Dictionary<GorgonQuery, List<int>> _activeQueries = [];
     private readonly Dictionary<GorgonQuery, List<int>> _endedQueries = [];
     private readonly StringBuilder _nameBuilder = new();
+    private readonly List<ReadbackMemory> _readbacks = [];
 
     /// <summary>
     /// Property to set or return the allocator associated with the command list.
@@ -921,7 +922,15 @@ public sealed unsafe class GorgonCommandList
     internal void CommitTracking()
     {
         Queue.Tracker.TrackResources(_trackedResources);
+
+        // Submit the queue that will be used for readback items on the list.
+        for (int i = 0; i < _readbacks.Count; ++i)
+        {
+            _readbacks[i].Submit(Queue);
+        }
+
         _trackedResources.Clear();
+        _readbacks.Clear();
     }
 
     /// <summary>
@@ -970,6 +979,7 @@ public sealed unsafe class GorgonCommandList
 
         _activeQueries.Clear();
         _endedQueries.Clear();
+        _readbacks.Clear();
     }
 
     /// <summary>
@@ -2854,6 +2864,149 @@ public sealed unsafe class GorgonCommandList
         BarrierManager.Submit(this);
 
         D3DGraphicsCommandList.Get()->Dispatch((uint)dispatchCall.ThreadXGroupCount, (uint)dispatchCall.ThreadYGroupCount, (uint)dispatchCall.ThreadZGroupCount);
+    }
+
+    /// <summary>
+    /// Function to copy the contents of a GPU buffer into a <see cref="GorgonCpuBufferData"/>, so the data can be read on the CPU without waiting for the GPU.
+    /// </summary>
+    /// <param name="buffer">The buffer to copy.</param>
+    /// <param name="cpuData">The CPU buffer data that will receive the contents of the <paramref name="buffer"/>.</param>
+    /// <inheritdoc cref="AddPresenter" path="/returns"/>
+    /// <exception cref="ArgumentException">Thrown if the <paramref name="buffer"/> is larger than the <paramref name="cpuData"/>.</exception>
+    /// <remarks>
+    /// <para>
+    /// This method lets applications read data written by the GPU without stalling the CPU. The data is not available when this method returns. It becomes available once the command list has been submitted 
+    /// and the GPU has finished the copy. Use <see cref="GorgonCpuBufferData.IsDataReady"/> to find out when the data can be read, or use one of the Try methods, such as 
+    /// <see cref="GorgonCpuBufferData.TryCopyToValue{T}(long, out T)"/>, which return <b>false</b> until it is ready. Reading the data before it is ready throws an exception.
+    /// </para>
+    /// <para type="readback">
+    /// The entire resource is copied. To read back only part of a resource, copy that part into a smaller GPU resource first with <see cref="CopyBuffer"/> or 
+    /// <see cref="CopyTexture(GorgonTexture, GorgonTexture, ref readonly GorgonCopyTextureSubResource)"/>, then copy that resource to the CPU instead. Copies between GPU resources are fast, the transfer to 
+    /// the CPU is the slow part.
+    /// </para>
+    /// <para type="readback">
+    /// Recording a copy does not change whether the data is ready. The data from the previous copy remains readable until the command list that holds the new copy is submitted. After that, the data is not 
+    /// ready until the GPU has finished the new copy.
+    /// </para>
+    /// <para>
+    /// If the <paramref name="cpuData"/> is larger than the <paramref name="buffer"/>, then the bytes past the end of the copied data are left unchanged.
+    /// </para>
+    /// <inheritdoc cref="CopyBuffer(GorgonGpuBufferCommon, GorgonGpuBufferCommon, long, long, long?)" path="/remarks/para[@type='list_gpu']"/>
+    /// </remarks>
+    /// <seealso cref="GorgonCpuBufferData"/>
+    /// <seealso cref="GorgonGpuBufferCommon"/>
+    public GorgonCommandList CopyBufferToCpu(GorgonGpuBufferCommon buffer, GorgonCpuBufferData cpuData)
+    {
+        if (buffer.SizeInBytes > cpuData.SizeInBytes)
+        {
+            throw new ArgumentException(string.Format(Resources.GORGFX_ERR_BUFFER_TOO_SMALL, cpuData.Name, buffer.SizeInBytes), nameof(cpuData));
+        }
+
+        TrackResource(buffer.D3DResource);
+        TrackResource(cpuData.Readback.D3DBuffer);
+
+        SetBarrier(buffer, BarrierSync.Copy, BarrierAccess.CopySource, true);
+        D3DGraphicsCommandList.Get()->CopyBufferRegion((PID3D12Resource2)cpuData.Readback.D3DBuffer.Get(), 0,
+            (PID3D12Resource2)buffer.D3DResource.Get(), buffer.ResourceOffset, (ulong)buffer.SizeInBytes);
+
+        _readbacks.Add(cpuData.Readback);
+
+        return this;
+    }
+
+    /// <summary>
+    /// Function to copy the contents of a texture into a <see cref="GorgonCpuTextureData"/>, so the data can be read on the CPU without waiting for the GPU.
+    /// </summary>
+    /// <param name="texture">The texture to copy.</param>
+    /// <param name="cpuData">The CPU texture data that will receive the contents of the <paramref name="texture"/>.</param>
+    /// <inheritdoc cref="AddPresenter" path="/returns"/>
+    /// <exception cref="ArgumentException"><inheritdoc cref="GorgonResourceCopier.CopyTextureToImage(GorgonTexture, IGorgonImage)" path="/exception/para[@type='texture']"/>
+    /// <para>Thrown if the <paramref name="cpuData"/> format is not the same as the <paramref name="texture"/> format.</para>
+    /// <para>Thrown if the width, height or depth of the <paramref name="texture"/> is larger than that of the <paramref name="cpuData"/>.</para>
+    /// </exception>
+    /// <remarks>
+    /// <para>
+    /// This method lets applications read texture data written by the GPU without stalling the CPU. The data is not available when this method returns. It becomes available once the command list has been 
+    /// submitted and the GPU has finished the copy. Use <see cref="GorgonCpuTextureData.IsDataReady"/> to find out when the data can be read, or use <see cref="GorgonCpuTextureData.TryCopyToImage"/>, which 
+    /// returns <b>false</b> until it is ready. Reading the data before it is ready throws an exception.
+    /// </para>
+    /// <inheritdoc cref="CopyBufferToCpu" path="/remarks/para[@type='readback']"/>
+    /// <para>
+    /// The data is stored in the layout described by <see cref="GorgonCpuTextureData"/>. For the data to match that layout, create the <paramref name="cpuData"/> with the same information as the 
+    /// <paramref name="texture"/>, for example by passing the texture to the <see cref="GorgonCpuTextureData"/> constructor. If the <paramref name="cpuData"/> is larger, or has more mip levels or array 
+    /// indices than the <paramref name="texture"/>, then the data will not match the layout it reports.
+    /// </para>
+    /// <inheritdoc cref="CopyBuffer(GorgonGpuBufferCommon, GorgonGpuBufferCommon, long, long, long?)" path="/remarks/para[@type='list_gpu']"/>
+    /// <inheritdoc cref="GorgonResourceCopier.CopyTextureToImage(GorgonTexture, IGorgonImage)" path="/remarks/para[@type='Limits']"/>
+    /// </remarks>
+    /// <seealso cref="GorgonCpuTextureData"/>
+    /// <seealso cref="GorgonTexture"/>
+    public GorgonCommandList CopyTextureToCpu(GorgonTexture texture, GorgonCpuTextureData cpuData)
+    {
+        if (!texture.MultisampleInfo.Equals(GorgonMultisampleInfo.NoMultisampling))
+        {
+            throw new ArgumentException(string.Format(Resources.GORGFX_ERR_CANNOT_COPY_FROM_MULTISAMPLE_TEXTURE, texture.Name, texture.MultisampleInfo), nameof(texture));
+        }
+
+        if (texture.IsDepthStencil)
+        {
+            throw new ArgumentException(string.Format(Resources.GORGFX_ERR_CANNOT_COPY_FROM_DEPTH_STENCIL, texture.Name), nameof(texture));
+        }
+
+        if (texture.Format != cpuData.Format)
+        {
+            throw new ArgumentException(string.Format(Resources.GORGFX_ERR_CANNOT_COPY_WITH_IMAGE_FORMAT, cpuData.Format, texture.Format), nameof(cpuData));
+        }
+
+        if ((texture.Width > cpuData.Width) || (texture.Height > cpuData.Height) || (texture.Depth > cpuData.Depth))
+        {
+            throw new ArgumentException(string.Format(Resources.GORGFX_ERR_TEXTURE_TOO_LARGE_FOR_CPU, texture.Width, texture.Height, texture.Depth), nameof(cpuData));
+        }
+
+        ulong offsetCalc = 0;
+        int arrayCount = cpuData.ArrayCount.Min(texture.ArrayCount);
+        int mipCount = cpuData.MipCount.Min(texture.MipCount);
+        int depth = cpuData.Depth.Min(texture.Depth);
+
+        TrackResource(texture.D3DResource);
+        TrackResource(cpuData.Readback.D3DBuffer);
+
+        SetBarrier(texture, BarrierSync.Copy, BarrierAccess.CopySource, BarrierLayout.CopySource, force: true);
+
+        for (int a = 0; a < arrayCount; ++a)
+        {
+            int width = cpuData.Width.Min(texture.Width);
+            int height = cpuData.Height.Min(texture.Height);
+
+            for (int m = 0; m < mipCount; ++m)
+            {
+                int subResourceIndex = texture.GetSubResourceIndex((short)m, (short)a);
+                GorgonSubResourceInfo subResource = texture.SubResources[subResourceIndex];
+                GorgonPitchLayout destPitch = texture.FormatInfo.GetPitchForFormat(width, height);
+
+                D3D12_TEXTURE_COPY_LOCATION src = new((PID3D12Resource2)texture.D3DResource.Get(), (uint)subResourceIndex);
+
+                D3D12_PLACED_SUBRESOURCE_FOOTPRINT footPrint = new()
+                {
+                    Offset = offsetCalc,
+                    Footprint = new D3D12_SUBRESOURCE_FOOTPRINT((DXGI_FORMAT)texture.Format, (uint)subResource.Width, (uint)subResource.Height, (uint)depth, (uint)destPitch.RowPitch)
+                };
+
+                D3D12_TEXTURE_COPY_LOCATION dest = new((PID3D12Resource2)cpuData.Readback.D3DBuffer.Get(), in footPrint);
+
+                D3DGraphicsCommandList.Get()->CopyTextureRegion(&dest, 0, 0, 0, &src, null);
+
+                offsetCalc += (ulong)(destPitch.SlicePitch * depth);
+
+                width = (width >> 1).Max(1);
+                height = (height >> 1).Max(1);
+                depth = (depth >> 1).Max(1);
+            }
+        }
+
+        _readbacks.Add(cpuData.Readback);
+
+        return this;
     }
 
     /// <summary>

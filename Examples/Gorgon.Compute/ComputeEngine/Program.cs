@@ -175,37 +175,47 @@ internal class Program
     /// </summary>
     /// <param name="engine">The compute engine.</param>
     /// <param name="dispatch">The dispatch call for the compute engine to execute.</param>
+    /// <param name="outputData">The GPU buffer containing our results.</param>
     /// <param name="data">The data to pass to the compute engine.</param>
-    private static void Execute(GorgonComputeEngine engine, GorgonDispatchCall dispatch, InputData data)
+    /// <returns>The data from the compute shader.</returns>
+    private static OutputData[] Execute(GorgonComputeEngine engine, GorgonDispatchCall dispatch, GorgonStructuredBufferRwView outputData, InputData data)
     {
         // Set up the command list for the compute operation.
         GorgonComputeCommandList list = engine.GetCommandList("Main");
 
-        list.WriteConstant(0, data)
+        using GorgonCpuBufferData cpuData = new(engine.Graphics, "CPU Results", outputData.Buffer.SizeInBytes);
+
+        list.WriteConstant(0, data)            
             .Dispatch(dispatch);
 
+        list.CopyBufferToCpu(outputData.Buffer, cpuData);
+
         // Send to the GPU for execution.
-        engine.Submit(list);
+        engine.Submit(list);        
 
         // Wait until the GPU is done.
         engine.WaitForGpu();
+
+        // Convert the CPU data to something we can use.
+        OutputData[] results = new OutputData[MaxValues];
+
+        // Ensure the GPU is done with the data.
+        // This should not trigger.
+        if (!cpuData.TryCopyToRange(0, results))
+        {
+            throw new Exception("Data was not ready for reading.");
+        }
+
+        return results;
     }
 
     /// <summary>
     /// Function to perform tests on the output data from the engine.
     /// </summary>
-    /// <param name="graphics">The graphics interface for the application.</param>
-    /// <param name="outputData">The output data from the compute shader.</param>
+    /// <param name="results">The results from the compute shader.</param>
     /// <returns>A list of errors if any were found, or an empty list if the operation was completely successful.</returns>
-    private static IReadOnlyList<(int Index, OutputData Expected, OutputData Actual)> TestResults(GorgonStructuredBufferRwView outputData)
+    private static IReadOnlyList<(int Index, OutputData Expected, OutputData Actual)> TestResults(OutputData[] results)
     {
-        OutputData[] results = new OutputData[MaxValues];
-
-        // Download the contents of the output buffer into CPU accessible memory.
-        using GorgonResourceCopier copier = new(outputData.Graphics);
-        
-        copier.CopyToRange(outputData.Buffer, results);        
-
         List<(int Index, OutputData Expected, OutputData Actual)> errors = [];
 
         // Compare the results.
@@ -308,7 +318,7 @@ internal class Program
             // Now execute the compute shader.
             Console.WriteLine($"Executing {MaxValues / 64} thread groups...");
 
-            Execute(engine, dispatch, new InputData()
+            OutputData[] results = Execute(engine, dispatch, outputView, new InputData()
             {
                 OutputBufferHandle = outputView.GetViewHandle(),
                 IntBufferHandle = intView.GetViewHandle(),
@@ -316,7 +326,7 @@ internal class Program
             });
 
             // Now test the results to ensure we the engine did what we wanted.
-            IReadOnlyList<(int Index, OutputData Expected, OutputData Actual)> errors = TestResults(outputView);
+            IReadOnlyList<(int Index, OutputData Expected, OutputData Actual)> errors = TestResults(results);
 
             if (errors.Count != 0)
             {

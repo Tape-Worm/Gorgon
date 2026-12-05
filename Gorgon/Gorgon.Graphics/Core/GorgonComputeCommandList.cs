@@ -329,6 +329,22 @@ public sealed class GorgonComputeCommandList
         return this;
     }
 
+    /// <inheritdoc cref="GorgonCommandList.CopyBufferToCpu(GorgonGpuBufferCommon, GorgonCpuBufferData)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public GorgonComputeCommandList CopyBufferToCpu(GorgonGpuBufferCommon buffer, GorgonCpuBufferData cpuData)
+    {
+        ParentList?.CopyBufferToCpu(buffer, cpuData);
+        return this;
+    }
+
+    /// <inheritdoc cref="GorgonCommandList.CopyTextureToCpu(GorgonTexture, GorgonCpuTextureData)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public GorgonComputeCommandList CopyTextureToCpu(GorgonTexture texture, GorgonCpuTextureData cpuData)
+    {
+        ParentList?.CopyTextureToCpu(texture, cpuData);
+        return this;
+    }
+
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public GorgonComputeCommandList SetBarrier(GorgonTextureCommon texture, BarrierSync sync, BarrierAccess access, BarrierLayout layout, GorgonSubResourceRange? subResources = null, bool force = false)

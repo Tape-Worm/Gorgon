@@ -564,6 +564,15 @@ namespace Gorgon.Graphics.Core.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The data in the buffer &apos;{0}&apos; is not ready yet..
+        /// </summary>
+        internal static string GORGFX_ERR_CPU_DATA_NOT_READY {
+            get {
+                return ResourceManager.GetString("GORGFX_ERR_CPU_DATA_NOT_READY", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The resource &apos;{0}&apos; is in an incompatible state with the {1} object.
         ///
         ///Please reset the resource on the last command list executed on the {2} object before using it on the {1} object..
@@ -1592,6 +1601,15 @@ namespace Gorgon.Graphics.Core.Properties {
         internal static string GORGFX_ERR_TEXTURE_SUB_RESOURCE_TOO_SMALL {
             get {
                 return ResourceManager.GetString("GORGFX_ERR_TEXTURE_SUB_RESOURCE_TOO_SMALL", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The texture dimensions {0}x{1}x{2} are too large for the CPU buffer..
+        /// </summary>
+        internal static string GORGFX_ERR_TEXTURE_TOO_LARGE_FOR_CPU {
+            get {
+                return ResourceManager.GetString("GORGFX_ERR_TEXTURE_TOO_LARGE_FOR_CPU", resourceCulture);
             }
         }
         

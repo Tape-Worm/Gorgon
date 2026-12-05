@@ -845,7 +845,6 @@ public unsafe sealed class GorgonResourceCopier
 
         // This synchronously downloads the data from the GPU. It waits until the GPU is done with its
         // work before returning.  This safely allows us to capture the data into the destination.
-        // TODO: Perhaps make an Async version? 
         try
         {
             ExecuteDownload();

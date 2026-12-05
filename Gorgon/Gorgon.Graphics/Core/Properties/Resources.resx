@@ -725,4 +725,10 @@ The format {1} is {2} bits or the incorrect data type.</value>
   <data name="GORGFX_ERR_INVALID_SHADER_TYPE" xml:space="preserve">
     <value>The shader type '{0}' cannot be used here.  Only the '{1}' shader type(s) are valid.</value>
   </data>
+  <data name="GORGFX_ERR_CPU_DATA_NOT_READY" xml:space="preserve">
+    <value>The data in the buffer '{0}' is not ready yet.</value>
+  </data>
+  <data name="GORGFX_ERR_TEXTURE_TOO_LARGE_FOR_CPU" xml:space="preserve">
+    <value>The texture dimensions {0}x{1}x{2} are too large for the CPU buffer.</value>
+  </data>
 </root>
