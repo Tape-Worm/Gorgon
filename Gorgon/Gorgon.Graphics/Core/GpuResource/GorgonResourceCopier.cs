@@ -1798,6 +1798,10 @@ public unsafe sealed class GorgonResourceCopier
     /// This method waits until the copy is fully completed on the GPU, and only then copies the data into the resulting <paramref name="destination"/>. This may cause a stall.
     /// </para>
     /// <para>
+    /// To read buffer data without stalling the CPU, use <see cref="GorgonCommandList.CopyBufferToCpu"/> to copy the buffer into a <see cref="GorgonCpuBufferData"/>, and read the data on a later frame. That 
+    /// method always copies the entire buffer into an object created ahead of time, while this method can read part of a buffer, and copies the data straight into the <paramref name="destination"/>.
+    /// </para>
+    /// <para>
     /// <note type="warning">
     /// <para>
     /// As with all download operations from the GPU, this method is not performance friendly, and is not recommended for use in areas where performance is necessary. Best practice is to only transfer 
@@ -1923,6 +1927,11 @@ public unsafe sealed class GorgonResourceCopier
     /// If the texture <see cref="GorgonTextureCommon.Format"/> does not match that of the <paramref name="image"/>, and the image can be converted to the format of the texture, then the image is temporarily 
     /// converted to the format of the texture while the data is copied, and restored to its original format afterward. If it cannot convert the image due to an incompatible format, then an exception will be 
     /// thrown.
+    /// </para>
+    /// <para type="readback">
+    /// This method waits until the copy is complete on the GPU, which stalls the CPU. To read texture data without stalling the CPU, use <see cref="GorgonCommandList.CopyTextureToCpu"/> to copy the texture 
+    /// into a <see cref="GorgonCpuTextureData"/>, and read the data on a later frame. That method always copies the entire texture, and does not convert the format, while this method can convert the image to 
+    /// the format of the texture, and the <see cref="CopyTextureToImage(GorgonTexture, IGorgonImageBuffer, short, short, byte)"/> overload copies a single sub resource.
     /// </para>
     /// <para type="Limits">
     /// This method also has the following limitations for the source <paramref name="texture"/>.
@@ -2064,6 +2073,7 @@ public unsafe sealed class GorgonResourceCopier
     /// Unlike the <see cref="CopyTextureToImage(GorgonTexture, IGorgonImage)"/> overload, the <paramref name="buffer"/> format is not converted. The <paramref name="buffer"/> must use the same format as the 
     /// <paramref name="texture"/>, or an exception will be thrown.
     /// </para>
+    /// <inheritdoc cref="CopyTextureToImage(GorgonTexture, IGorgonImage)" path="/remarks/para[@type='readback']"/>
     /// <inheritdoc cref="CopyTextureToImage(GorgonTexture, IGorgonImage)" path="/remarks/para[@type='Limits']"/>
     /// <para>
     /// If the <paramref name="sourceMipLevel"/>, <paramref name="sourceZOrArrayIndex"/>, and the <paramref name="sourcePlane"/> are not specified, then the first mip level, first array index (or depth slice 

@@ -48,7 +48,9 @@ namespace Gorgon.Graphics.Core;
 /// replaces data that has not been read yet.
 /// </para>
 /// <para type="cpu_common">
-/// For one-off reads, such as saving data to a file, the methods on <see cref="GorgonResourceCopier"/> are simpler to use, but they stall the CPU until the GPU has finished the copy.
+/// The methods on <see cref="GorgonResourceCopier"/> also read data back from the GPU, but they stall the CPU until the GPU has finished the copy. In exchange, they can read part of a buffer, or a single sub 
+/// resource of a texture, and copy the data straight into memory owned by the application, or into an <see cref="Imaging.IGorgonImage"/>. This object always receives the entire resource, but reading it does 
+/// not stall the CPU. Use the copier for one-off reads, such as saving a texture to a file, and this object for data that is read back regularly, such as results written by a shader every frame.
 /// </para>
 /// <para>
 /// <note type="important">

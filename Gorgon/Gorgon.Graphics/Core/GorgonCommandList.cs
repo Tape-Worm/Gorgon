@@ -2880,9 +2880,9 @@ public sealed unsafe class GorgonCommandList
     /// <see cref="GorgonCpuBufferData.TryCopyToValue{T}(long, out T)"/>, which return <b>false</b> until it is ready. Reading the data before it is ready throws an exception.
     /// </para>
     /// <para type="readback">
-    /// The entire resource is copied. To read back only part of a resource, copy that part into a smaller GPU resource first with <see cref="CopyBuffer"/> or 
+    /// This method always copies the whole resource. To read back only part of a resource, copy that part into a smaller GPU resource first with <see cref="CopyBuffer"/> or 
     /// <see cref="CopyTexture(GorgonTexture, GorgonTexture, ref readonly GorgonCopyTextureSubResource)"/>, then copy that resource to the CPU instead. Copies between GPU resources are fast, the transfer to 
-    /// the CPU is the slow part.
+    /// the CPU is the slow part. The methods on <see cref="GorgonResourceCopier"/> can read part of a resource directly, but they stall the CPU until the GPU has finished the copy.
     /// </para>
     /// <para type="readback">
     /// Recording a copy does not change whether the data is ready. The data from the previous copy remains readable until the command list that holds the new copy is submitted. After that, the data is not 
