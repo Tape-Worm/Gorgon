@@ -29,12 +29,14 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Gorgon.Core;
 using Gorgon.Diagnostics;
 using Gorgon.Input.Properties;
+using Gorgon.Math;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Input;
@@ -235,12 +237,13 @@ internal static partial class RawInputApi
     /// <summary>
     /// Function to retrieve buffered raw input messages.
     /// </summary>
-    /// <param name="inputEvents">The queue of raw input events to return.</param>
+    /// <param name="inputEvents">The indices of the input events within the buffer.</param>
+    /// <param name="buffer">The buffer to populate with the raw input data as raw byte data.</param>
     /// <param name="cancelToken">The token used to cancel the operation.</param>
-    public unsafe static void GetRawInputBuffer(Queue<RAWINPUT> inputEvents, CancellationToken cancelToken)
+    public unsafe static void GetRawInputBuffer(Queue<uint> inputEvents, ref byte[] buffer, CancellationToken cancelToken)
     {
+        uint eventOffset = 0;
         uint bufferSize = 0;
-
         inputEvents.Clear();
 
         // Process the message loop for our thread, and grab any outstanding raw input messages.
@@ -266,15 +269,26 @@ internal static partial class RawInputApi
                 continue;
             }
 
-            RAWINPUT inputPacket = default;
-
-
-            if (PInvoke.GetRawInputData(new HRAWINPUT(msg.lParam), RAW_INPUT_DATA_COMMAND_FLAGS.RID_INPUT, &inputPacket, &bufferSize, _headerSize) < 0)
+            if (bufferSize + eventOffset > buffer.Length)
             {
-                throw new Win32Exception(Resources.GORINP_RAW_ERR_CANNOT_READ_DEVICE_DATA);
+                Array.Resize(ref buffer, (int)BitOperations.RoundUpToPowerOf2((uint)(buffer.Length + bufferSize)));
             }
 
-            inputEvents.Enqueue(inputPacket);
+            fixed (byte* bufferPtr = buffer)
+            {
+                byte* bufferOffset = bufferPtr + eventOffset;
+
+                if (PInvoke.GetRawInputData(new HRAWINPUT(msg.lParam), RAW_INPUT_DATA_COMMAND_FLAGS.RID_INPUT, bufferOffset, &bufferSize, _headerSize) == uint.MaxValue)
+                {
+                    throw new Win32Exception(Resources.GORINP_RAW_ERR_CANNOT_READ_DEVICE_DATA);
+                }
+
+                inputEvents.Enqueue(eventOffset);
+                eventOffset += bufferSize;
+
+                // We need to call this after handling WM_INPUT.
+                PInvoke.DefWindowProc(msg.hwnd, msg.message, msg.wParam, msg.lParam);
+            }
         }
     }
 
@@ -288,7 +302,7 @@ internal static partial class RawInputApi
     public static int GetPreparsedDataSize(HANDLE deviceHandle)
     {
         uint dataSize = 0;
-        if (PInvoke.GetRawInputDeviceInfo(deviceHandle, RAW_INPUT_DEVICE_INFO_COMMAND.RIDI_PREPARSEDDATA, null, ref dataSize) < 0)
+        if (PInvoke.GetRawInputDeviceInfo(deviceHandle, RAW_INPUT_DEVICE_INFO_COMMAND.RIDI_PREPARSEDDATA, null, ref dataSize) == uint.MaxValue)
         {
             int win32Error = Marshal.GetLastWin32Error();
             throw new Win32Exception(win32Error, Resources.GORINP_RAW_ERR_CANNOT_READ_DEVICE_DATA);
@@ -314,7 +328,7 @@ internal static partial class RawInputApi
 
         uint dataSize = (uint)buffer.Length;
 
-        if (PInvoke.GetRawInputDeviceInfo(deviceHandle, RAW_INPUT_DEVICE_INFO_COMMAND.RIDI_PREPARSEDDATA, buffer, ref dataSize) < 0)
+        if (PInvoke.GetRawInputDeviceInfo(deviceHandle, RAW_INPUT_DEVICE_INFO_COMMAND.RIDI_PREPARSEDDATA, buffer, ref dataSize) == uint.MaxValue)
         {
             win32Error = Marshal.GetLastWin32Error();
             throw new Win32Exception(string.Format(Resources.GORINP_RAW_ERR_CANNOT_READ_DEVICE_DATA, win32Error));
@@ -377,7 +391,7 @@ internal static partial class RawInputApi
         uint structSize = (uint)Unsafe.SizeOf<RAWINPUTDEVICELIST>();
 
         // Define how large the buffer needs to be.
-        if (PInvoke.GetRawInputDeviceList(null, ref deviceCount, structSize) < 0)
+        if (PInvoke.GetRawInputDeviceList(null, ref deviceCount, structSize) == uint.MaxValue)
         {
             int win32Error = Marshal.GetLastWin32Error();
             throw new Win32Exception(win32Error, Resources.GORINP_RAW_ERR_CANNOT_ENUMERATE_WIN32_ERR);
@@ -394,7 +408,7 @@ internal static partial class RawInputApi
         {
             uint actualCount = PInvoke.GetRawInputDeviceList(deviceList.AsSpan(), ref deviceCount, structSize);
 
-            if (actualCount < 0)
+            if (actualCount == uint.MaxValue)
             {
                 int win32Error = Marshal.GetLastWin32Error();
                 throw new Win32Exception(win32Error, Resources.GORINP_RAW_ERR_CANNOT_ENUMERATE_WIN32_ERR);

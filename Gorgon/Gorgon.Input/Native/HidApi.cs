@@ -209,7 +209,7 @@ internal static class HidApi
 
             if (r.SeverityCode != NTSTATUS.Severity.Success)
             {
-                return (WIN32_ERROR)Marshal.GetLastWin32Error();
+                return WIN32_ERROR.ERROR_INVALID_DATA;
             }
 
             hidBuffer = hidBuffer[..(int)dbSize];

@@ -205,7 +205,8 @@ public class GorgonInputEvent
             Array.Clear(_hidReport);
         }
 
-        Unsafe.CopyBlock(ref _hidReport[0], in data.bRawData[0], (uint)_hidReportSize);
+        // Use e0 and not the indexer. The indexer is not readonly, so the compiler would copy bRawData (1 byte) to the stack, and we'd lose the rest of the report.
+        Unsafe.CopyBlock(ref _hidReport[0], in data.bRawData.e0, (uint)_hidReportSize);
 
         PreparsedData = deviceInfo.PreparsedData;
         HidButtonIndices = deviceInfo.ButtonMap;

@@ -881,6 +881,7 @@ public partial class Form
     /// <param name="input">The input system.</param>
     private void CreateGamingDevices(IGorgonInput input)
     {
+        _gameDevices.Clear();
         _activeGameDevice = null;
 
         if (input.GamingDevices.Count == 0)
@@ -891,6 +892,7 @@ public partial class Form
 
         // Unlike the mouse and keyboard devices, we have to bind 
         // the gaming devices to an individual instance. This is 
+
         // because gaming devices can vary wildly in their
         // capabilities and the computer can't just assume which 
         // device to use.

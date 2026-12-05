@@ -26,6 +26,7 @@
 // https://github.com/libsdl-org/SDL
 
 using System;
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -610,13 +611,14 @@ public sealed class GorgonInput
     /// </summary>
     /// <param name="timeStamp">The current timestamp.</param>
     /// <param name="increment">The increment for the timestamp.</param>
-    /// <param name="rawInputEvents">The raw input events to process.</param>
+    /// <param name="bufferOffsets">The offsets of the events in the buffer to process.</param>
+    /// <param name="buffer">The buffer containing the events to process.</param>
     /// <param name="cancelToken">The cancellation token used to cancel the operation.</param>    
-    private void GatherRawInputEvents(long timeStamp, long increment, Queue<RAWINPUT> rawInputEvents, CancellationToken cancelToken)
+    private void GatherRawInputEvents(long timeStamp, long increment, Queue<uint> bufferOffsets, byte[] buffer, CancellationToken cancelToken)
     {
         GorgonInputEvent inputEvent;
 
-        while (rawInputEvents.Count != 0)
+        while (bufferOffsets.Count != 0)
         {
             // If we cancelled, exit the loop.
             if (cancelToken.IsCancellationRequested)
@@ -634,7 +636,8 @@ public sealed class GorgonInput
                 }
             }
 
-            rawInputEvents.TryDequeue(out RAWINPUT inputPacket);
+            bufferOffsets.TryDequeue(out uint offset);
+            ref RAWINPUT inputPacket = ref Unsafe.As<byte, RAWINPUT>(ref buffer[offset]);            
             timeStamp += increment;
 
             RID_DEVICE_INFO_TYPE deviceType = (RID_DEVICE_INFO_TYPE)inputPacket.header.dwType;
@@ -681,7 +684,7 @@ public sealed class GorgonInput
                     }
                     break;
                 case RID_DEVICE_INFO_TYPE.RIM_TYPEHID:
-                    ref readonly RAWHID hidData = ref inputPacket.data.hid;
+                    ref readonly RAWHID hidData = ref inputPacket.data.hid;                    
                     int gamingDeviceIndex = GetGamingDeviceIndex(inputPacket.header.hDevice);
 
                     if ((gamingDeviceIndex == -1)
@@ -883,7 +886,9 @@ public sealed class GorgonInput
 
         Enable(flags);
 
-        Queue<RAWINPUT> rawInputBuffer = new();
+        Queue<uint> bufferOffsets = new();
+        byte[] buffer = new byte[65536];
+
         GorgonTimer timer = new();
 
         long lastTime = 0;
@@ -922,16 +927,16 @@ public sealed class GorgonInput
                     continue;
                 }
 
-                RawInputApi.GetRawInputBuffer(rawInputBuffer, _cancelSource.Token);
+                RawInputApi.GetRawInputBuffer(bufferOffsets, ref buffer, _cancelSource.Token);
 
-                if ((rawInputBuffer.Count > 1) && (delta <= 100_000_000))
+                if ((bufferOffsets.Count > 1) && (delta <= 100_000_000))
                 {
-                    increment = delta / rawInputBuffer.Count;
+                    increment = delta / bufferOffsets.Count;
                     currentTime = lastTime;
                 }
 
                 // If there's nothing to write, then we are done.
-                if (rawInputBuffer.Count == 0)
+                if (bufferOffsets.Count == 0)
                 {
                     lastTime = startTime;
                     continue;
@@ -939,7 +944,7 @@ public sealed class GorgonInput
 
                 PurgeOldEvents(currentTime);
 
-                GatherRawInputEvents(currentTime, increment, rawInputBuffer, _cancelSource.Token);
+                GatherRawInputEvents(currentTime, increment, bufferOffsets, buffer, _cancelSource.Token);
 
                 // If we cancelled, exit the thread.
                 if (_cancelSource.IsCancellationRequested)

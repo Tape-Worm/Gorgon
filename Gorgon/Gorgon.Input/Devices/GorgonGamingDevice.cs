@@ -352,12 +352,6 @@ public class GorgonGamingDevice
         {
             WIN32_ERROR error = HidApi.ReadDeviceData(inputEvent.DeviceHandle, inputEvent.PreparsedData, inputEvent.RawInputHidReport, ref reportItems);
 
-            if (error == WIN32_ERROR.ERROR_DEVICE_NOT_CONNECTED)
-            {
-                Reset();
-                return false;
-            }
-
             if (error != WIN32_ERROR.ERROR_SUCCESS)
             {
                 throw new GorgonException(GorgonResult.CannotRead, Resources.GORINP_RAW_ERR_CANNOT_READ_DEVICE_DATA);
