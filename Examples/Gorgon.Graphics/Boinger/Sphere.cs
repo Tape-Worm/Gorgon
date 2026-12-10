@@ -22,6 +22,7 @@
 // Created: July 31, 2026 12:42:14 AM
 //
 
+using System;
 using System.Numerics;
 using Gorgon.Graphics.Core;
 using Gorgon.Math;
@@ -62,8 +63,8 @@ internal class Sphere
         int vertexIndex = 0; // Current vertex index.
         int indexIndex = 0; // Current index array index.
 
-        float deltaRingAngle = ((float)System.Math.PI) / ringCount;
-        float deltaSegAngle = (((float)System.Math.PI) * 2.0f) / segmentCount;
+        float deltaRingAngle = (MathF.PI) / ringCount;
+        float deltaSegAngle = ((MathF.PI) * 2.0f) / segmentCount;
 
         // Calculate number of vertices and indices required for our sphere.
         int vertexCount = (ringCount + 1) * (segmentCount + 1);

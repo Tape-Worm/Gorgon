@@ -171,6 +171,7 @@ internal class SimpleRenderer
             _lightBuffer.Dispose();
             _depthStencil.Dispose();
             _swapChain.Dispose();
+            _aabbVisual.Dispose();
             PsoFactory.Dispose();
         }
     }

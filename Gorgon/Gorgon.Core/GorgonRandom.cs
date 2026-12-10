@@ -117,7 +117,7 @@ public static class GorgonRandom
     /// This produces predictable random numbers based on the seed <paramref name="seed"/> passed to the method. 
     /// </para>
     /// </remarks>
-    public static float SimplexNoise(float seed) => 1.0f + (Noise.Generate(seed) - 1.0f);
+    public static float SimplexNoise(float seed) => Noise.Generate(seed);
 
     /// <summary>
     /// Function to generate simplex noise from a 2D value.
@@ -132,7 +132,7 @@ public static class GorgonRandom
     /// This produces predictable random numbers based on the seed <paramref name="seed"/> passed to the method. 
     /// </para>
     /// </remarks>
-    public static float SimplexNoise(Vector2 seed) => 1.0f + (Noise.Generate(seed.X, seed.Y) - 1.0f);
+    public static float SimplexNoise(Vector2 seed) => Noise.Generate(seed.X, seed.Y);
 
     /// <summary>
     /// Function to generate simplex noise from a 3D value.
@@ -147,7 +147,7 @@ public static class GorgonRandom
     /// This produces predictable random numbers based on the <paramref name="seed"/> values passed to the method. 
     /// </para>
     /// </remarks>
-    public static float SimplexNoise(Vector3 seed) => 1.0f + (Noise.Generate(seed.X, seed.Y, seed.Z) - 1.0f);
+    public static float SimplexNoise(Vector3 seed) => Noise.Generate(seed.X, seed.Y, seed.Z);
 
     /// <summary>
     /// Function to return a random <see cref="double"/> number.

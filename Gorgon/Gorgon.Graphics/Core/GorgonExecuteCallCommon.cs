@@ -35,8 +35,8 @@ namespace Gorgon.Graphics.Core;
 /// </summary>
 /// <remarks>
 /// <para type="execute">
-/// An execute call reads its commands from a <see cref="GorgonExecuteBuffer"/>. Each command is a record that can set some of the root constants, followed by the arguments for the operation it performs (e.g. 
-/// a draw). Executing the call is like recording a separate draw for every command, except that the arguments for each draw come from the buffer instead of from the application.
+/// An execute call reads its commands from a <see cref="GorgonExecuteBuffer"/>. Each command is a record that can set some of the execute constants, followed by the arguments for the operation it performs 
+/// (e.g. a draw). Executing the call is like recording a separate draw for every command, except that the arguments for each draw come from the buffer instead of from the application.
 /// </para>
 /// <para type="execute">
 /// The commands can be written by the application on the CPU, or by a shader on the GPU. With GPU rendering, the shader also writes the number of commands to execute, so the GPU decides what is drawn without 
@@ -47,8 +47,8 @@ namespace Gorgon.Graphics.Core;
 /// state object or different resources, change those values on this object, set the <see cref="CommandExecutionStartIndex"/> and <see cref="CommandExecutionCount"/> to the range, and execute the call again.
 /// </para>
 /// <para type="execute">
-/// The root constants are the only values that can change from one command to the next. To give each command more data, store a value in a root constant that the shader uses to find that data, such as an 
-/// index into a buffer, or the handle of a constant buffer view (see <see cref="GorgonConstantBufferView.GetViewHandle"/>). Data shared by every command can be written with 
+/// The execute constants are the only values that can change from one command to the next. To give each command more data, store a value in a execute constant that the shader uses to find that data, such as 
+/// an index into a buffer, or the handle of a constant buffer view (see <see cref="GorgonConstantBufferView.GetViewHandle"/>). Data shared by every command can be written with 
 /// <see cref="GorgonCommandList.WriteConstant{T}(int, in T)"/> before the call is executed.
 /// </para>
 /// </remarks>
@@ -95,7 +95,7 @@ public abstract unsafe class GorgonExecuteCallCommon
     /// </exception>
     /// <remarks>
     /// <para>
-    /// Each command starts with the <see cref="ConstantCount"/> root constant values, followed by the draw arguments, and the commands are <see cref="CommandSizeInBytes"/> bytes apart.
+    /// Each command starts with the <see cref="ConstantCount"/> execute constant values, followed by the draw arguments, and the commands are <see cref="CommandSizeInBytes"/> bytes apart.
     /// </para>
     /// <para>
     /// When the <see cref="Usage"/> is <see cref="ExecuteUsage.CpuRendering"/>, the application writes the commands into the buffer before the call is executed.
@@ -148,21 +148,21 @@ public abstract unsafe class GorgonExecuteCallCommon
     public int CounterCount => Usage == ExecuteUsage.GpuRendering ? Commands.CounterCount : 0;
 
     /// <summary>
-    /// Property to return the index of the first root constant that each command sets.
+    /// Property to return the index of the first execute constant that each command sets.
     /// </summary>
     /// <remarks>
     /// <para type="constants">
-    /// The root constants are numbered from 0 to 7. Constants 0 to 3 are the four 32-bit values of <c>register(b0, space1)</c>, and constants 4 to 7 are the four 32-bit values of <c>register(b1, space1)</c>. 
-    /// Each command sets the <see cref="ConstantCount"/> constants starting at the <see cref="ConstantStart"/>, and the range can cross from one register to the next.
+    /// The execute constants are numbered from 0 to 7. Constants 0 to 3 are the four 32-bit values of <c>register(b0, space1)</c>, and constants 4 to 7 are the four 32-bit values of 
+    /// <c>register(b1, space1)</c>. Each command sets the <see cref="ConstantCount"/> constants starting at the <see cref="ConstantStart"/>, and the range can cross from one register to the next.
     /// </para>
     /// <para type="constants">
     /// In a shader, each register is a constant buffer of 4 unsigned integers, for example: <c>cbuffer ExecuteConstants : register(b0, space1) { uint4 values; };</c>.
     /// </para>
     /// <para type="constants">
-    /// The values for the constants are stored at the start of each command, in order, as 32-bit values. Once the call is executed, the root constants set by the commands are reset to 0.
+    /// The values for the constants are stored at the start of each command, in order, as 32-bit values. Once the call is executed, the execute constants set by the commands are reset to 0.
     /// </para>
     /// <para>
-    /// This value is the index of a root constant, not an offset in bytes.
+    /// This value is the index of a execute constant, not an offset in bytes.
     /// </para>
     /// </remarks>
     public int ConstantStart
@@ -171,12 +171,12 @@ public abstract unsafe class GorgonExecuteCallCommon
     }
 
     /// <summary>
-    /// Property to return the number of root constants that each command sets.
+    /// Property to return the number of execute constants that each command sets.
     /// </summary>
     /// <remarks>
     /// <inheritdoc cref="ConstantStart" path="/remarks/para[@type='constants']"/>
     /// <para>
-    /// If this value is 0, the commands do not set any root constants.
+    /// If this value is 0, the commands do not set any execute constants.
     /// </para>
     /// </remarks>
     public int ConstantCount
@@ -257,12 +257,20 @@ public abstract unsafe class GorgonExecuteCallCommon
     }
 
     /// <inheritdoc cref="GorgonGraphicsFactory.Dispose(bool)"/>
-    private void Dispose(bool _) => _d3dSignature.Dispose();
+    private void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            this.UnregisterDisposable(Graphics);
+        }
+
+        _d3dSignature.Dispose();
+    }
 
     /// <summary>
-    /// Function to create a description for an argument that sets root constants from a command.
+    /// Function to create a description for an argument that sets execute constants from a command.
     /// </summary>
-    /// <param name="group">The group of root constants to set: 0 for <c>register(b0, space1)</c>, or 1 for <c>register(b1, space1)</c>.</param>
+    /// <param name="group">The group of execute constants to set: 0 for <c>register(b0, space1)</c>, or 1 for <c>register(b1, space1)</c>.</param>
     /// <param name="offset">The index of the first value to set within the group.</param>
     /// <param name="count">The number of values to set.</param>
     /// <returns>The description for the argument.</returns>
@@ -287,7 +295,7 @@ public abstract unsafe class GorgonExecuteCallCommon
     private protected abstract ComPtr<ID3D12CommandSignature> CreateNative();
 
     /// <summary>
-    /// Function to write the descriptions for the arguments that set the root constants from a command.
+    /// Function to write the descriptions for the arguments that set the execute constants from a command.
     /// </summary>
     /// <param name="arguments">The arguments to write into. This must have room for at least 2 arguments.</param>
     /// <returns>The number of arguments written: 0 if no constants are set, 1 if the constants are in one register, or 2 if they cross into the second register.</returns>
@@ -298,7 +306,7 @@ public abstract unsafe class GorgonExecuteCallCommon
             return 0;
         }
 
-        const int groupSize = GorgonGraphics.MaxRootConstantCount / 2;
+        const int groupSize = GorgonGraphics.MaxExecuteConstantCount / 2;
         int group = ConstantStart / groupSize;
         int offset = ConstantStart % groupSize;
         int firstCount = ConstantCount.Min(groupSize - offset);
@@ -319,20 +327,20 @@ public abstract unsafe class GorgonExecuteCallCommon
     /// Function to validate the values used to create an execute call.
     /// </summary>
     /// <param name="usage">How the commands for the call are written.</param>
-    /// <param name="constantStart">The index of the first root constant that each command sets.</param>
-    /// <param name="constantCount">The number of root constants that each command sets.</param>
+    /// <param name="constantStart">The index of the first execute constant that each command sets.</param>
+    /// <param name="constantCount">The number of execute constants that each command sets.</param>
     /// <param name="commands">The buffer that holds the commands.</param>
     /// <param name="minimumCommandSize">The minimum size, in bytes, of a command for the call.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if either constant value is less than 0, or the range goes past the last root constant.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if either constant value is less than 0, or the range goes past the last execute constant.</exception>
     /// <exception cref="ArgumentException">Thrown if the commands in the <paramref name="commands"/> buffer are smaller than the <paramref name="minimumCommandSize"/>, or the buffer has no counters for GPU rendering.</exception>
     private protected static void Validate(ExecuteUsage usage, int constantStart, int constantCount, GorgonExecuteBuffer commands, int minimumCommandSize)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(constantStart);
         ArgumentOutOfRangeException.ThrowIfNegative(constantCount);
 
-        if ((constantStart + constantCount) > GorgonGraphics.MaxRootConstantCount)
+        if ((constantStart + constantCount) > GorgonGraphics.MaxExecuteConstantCount)
         {
-            throw new ArgumentOutOfRangeException(nameof(constantCount), string.Format(Resources.GORGFX_ERR_EXECUTE_CONSTANT_RANGE_INVALID, constantStart, constantCount, GorgonGraphics.MaxRootConstantCount));
+            throw new ArgumentOutOfRangeException(nameof(constantCount), string.Format(Resources.GORGFX_ERR_EXECUTE_CONSTANT_RANGE_INVALID, constantStart, constantCount, GorgonGraphics.MaxExecuteConstantCount));
         }
 
         if (commands.CommandSizeInBytes < minimumCommandSize)
@@ -363,8 +371,8 @@ public abstract unsafe class GorgonExecuteCallCommon
     /// </summary>
     /// <param name="pso">The graphics pipeline state object to use for every command in the call.</param>
     /// <param name="usage">How the commands for the call are written.</param>
-    /// <param name="constantStart">The index of the first root constant that each command sets.</param>
-    /// <param name="constantCount">The number of root constants that each command sets.</param>
+    /// <param name="constantStart">The index of the first execute constant that each command sets.</param>
+    /// <param name="constantCount">The number of execute constants that each command sets.</param>
     /// <param name="commands">The buffer that holds the commands.</param>
     private protected GorgonExecuteCallCommon(GorgonGraphicsPso pso, ExecuteUsage usage, int constantStart, int constantCount, GorgonExecuteBuffer commands)
         : base(pso)
@@ -378,5 +386,7 @@ public abstract unsafe class GorgonExecuteCallCommon
         CommandExecutionCount = CommandCount;
 
         _d3dSignature = CreateNative();
+
+        this.RegisterDisposable(Graphics);
     }
 }

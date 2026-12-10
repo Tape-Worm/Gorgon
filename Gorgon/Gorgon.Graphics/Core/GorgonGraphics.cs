@@ -87,10 +87,10 @@ public unsafe sealed class GorgonGraphics
     /// </summary>
     public const int MaxRootCbvCount = 16;
     /// <summary>
-    /// The number of root constants that can be set by the commands of an execute call.
+    /// The number of execute constants that can be set by the commands of an execute call.
     /// </summary>
     /// <seealso cref="GorgonExecuteCallCommon.ConstantStart"/>
-    public const int MaxRootConstantCount = 8;
+    public const int MaxExecuteConstantCount = 8;
 
     private ComPtr<IDXGIFactory7> _dxgiFactory;
     private ComPtr<IDXGIAdapter4> _dxgiAdapter;
@@ -666,7 +666,7 @@ public unsafe sealed class GorgonGraphics
             paramList[i].InitAsConstantBufferView(i);
         }
 
-        uint maxRootConstPerReg = MaxRootConstantCount / 2;
+        uint maxRootConstPerReg = MaxExecuteConstantCount / 2;
         paramList[MaxRootCbvCount].InitAsConstants(maxRootConstPerReg, 0, 1);
         paramList[MaxRootCbvCount + 1].InitAsConstants(maxRootConstPerReg, 1, 1);
 

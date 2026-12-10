@@ -24,6 +24,7 @@
 // Created: Sunday, December 30, 2012 10:25:22 AM
 // 
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -47,9 +48,9 @@ internal class IcoSphere
     private int _index;
 
     /// <summary>
-    /// Property to return the radius of the sphere.
+    /// Property to return the diameter of the sphere.
     /// </summary>
-    public float Radius
+    public float Diameter
     {
         get;
     }
@@ -301,8 +302,8 @@ internal class IcoSphere
         }
 
         // Perform texture coordinate calculations and vertex/normal transformations.
-        const float piRecip = 1.0f / (float)System.Math.PI;
-        const float pi2Recip = 1.0f / (2.0f * (float)System.Math.PI);
+        const float piRecip = 1.0f / MathF.PI;
+        const float pi2Recip = 1.0f / (2.0f * (float)MathF.PI);
 
         // Final list.
         List<GorgonVertexPosNormUvTangent> vertexList = [];
@@ -359,24 +360,24 @@ internal class IcoSphere
 
     /// <summary>Function to retrieve the 2D axis aligned bounding box for the mesh.</summary>
     /// <returns>The rectangle that represents a 2D axis aligned bounding box.</returns>
-    public override GorgonRectangleF GetAABB() => new((-Radius * 0.5f) + Position.X, (-Radius * 0.5f) + Position.Y, Radius, Radius);
+    public override GorgonRectangleF GetAABB() => new((-Diameter * 0.5f) + Position.X, (-Diameter * 0.5f) + Position.Y, Diameter, Diameter);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Sphere" /> class.
     /// </summary>
     /// <param name="graphics">Graphics interface to use.</param>
-    /// <param name="radius">Radius of the sphere</param>
+    /// <param name="diameter">Diameter of the sphere</param>
     /// <param name="textureCoordinates">The texture coordinates to apply to the sphere.</param>
     /// <param name="angle">The angle of rotation, in degrees.</param>
     /// <param name="subDivisions">The tessellation level for the sphere.</param>
-    public IcoSphere(GorgonGraphics graphics, float radius, GorgonRectangleF textureCoordinates, Vector3 angle, int subDivisions = 2)
+    public IcoSphere(GorgonGraphics graphics, float diameter, GorgonRectangleF textureCoordinates, Vector3 angle, int subDivisions = 2)
         : base(graphics)
     {
-        Radius = radius;
+        Diameter = diameter;
         PrimitiveType = PrimitiveType.TriangleList;
         Quaternion orientation = Quaternion.CreateFromYawPitchRoll(angle.Y.ToRadians(), angle.X.ToRadians(), angle.Z.ToRadians());
         _orientation = Matrix4x4.CreateFromQuaternion(orientation);
 
-        BuildSphere(graphics, radius * 0.5f, subDivisions, textureCoordinates);
+        BuildSphere(graphics, diameter * 0.5f, subDivisions, textureCoordinates);
     }
 }

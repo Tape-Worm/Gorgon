@@ -40,7 +40,8 @@ namespace Gorgon.Graphics.Core;
 /// <para>
 /// Every command in the <see cref="GorgonExecuteCallCommon.Commands"/> buffer is a record of 32-bit values, laid out in this order:
 /// <list type="number">
-/// <item><description>The <see cref="GorgonExecuteCallCommon.ConstantCount"/> root constant values, if any, in order starting at the <see cref="GorgonExecuteCallCommon.ConstantStart"/>.</description></item>
+/// <item><description>The <see cref="GorgonExecuteCallCommon.ConstantCount"/> execute constant values, if any, in order starting at the 
+/// <see cref="GorgonExecuteCallCommon.ConstantStart"/>.</description></item>
 /// <item><description>The number of indices to draw for each instance (unsigned).</description></item>
 /// <item><description>The number of instances to draw (unsigned).</description></item>
 /// <item><description>The location of the first index (unsigned).</description></item>
@@ -50,31 +51,31 @@ namespace Gorgon.Graphics.Core;
 /// </list>
 /// </para>
 /// <para>
-/// This makes the minimum size of a command 4 bytes for each root constant, plus 20 bytes for the indexed draw arguments. Every command reads its indices from the <see cref="IndexBuffer"/>.
+/// This makes the minimum size of a command 4 bytes for each execute constant, plus 20 bytes for the indexed draw arguments. Every command reads its indices from the <see cref="IndexBuffer"/>.
 /// </para>
 /// <para>
 /// <note type="important">
 /// <para>
-/// Every command must contain all five indexed draw arguments after its root constants, even when the values are the same for every command. The GPU reads the arguments for each draw from the command itself, 
-/// so a command without them draws with whatever values are at that location in the buffer.
+/// Every command must contain all five indexed draw arguments after its execute constants, even when the values are the same for every command. The GPU reads the arguments for each draw from the command 
+/// itself, so a command without them draws with whatever values are at that location in the buffer.
 /// </para>
 /// </note>
 /// </para>
 /// </remarks>
 /// <example>
 /// <para>
-/// The following command sets 1 root constant (the index of an object to draw), followed by the indexed draw arguments. Commands are written and executed the same way as the examples for 
+/// The following command sets 1 execute constant (the index of an object to draw), followed by the indexed draw arguments. Commands are written and executed the same way as the examples for 
 /// <see cref="GorgonExecuteCall"/>, with the indexed draw arguments in place of the draw arguments.
 /// </para>
 /// The C# code:
 /// <code language="csharp">
 /// <![CDATA[
-/// // One command: 1 root constant, then the indexed draw arguments (24 bytes).
+/// // One command: 1 execute constant, then the indexed draw arguments (24 bytes).
 /// [StructLayout(LayoutKind.Sequential, Pack = 4)]
 /// public struct IndexedDrawCommand
 /// {
-///     public uint ObjectIndex;       // Root constant 0.
-///     public uint IndexCount;        // The indexed draw arguments must always follow the root constants.
+///     public uint ObjectIndex;       // Execute constant 0.
+///     public uint IndexCount;        // The indexed draw arguments must always follow the execute constants.
 ///     public uint InstanceCount;
 ///     public uint StartIndex;
 ///     public int BaseVertex;
@@ -106,7 +107,7 @@ public unsafe sealed class GorgonIndexedExecuteCall
     /// <summary>
     /// Function to calculate the minimum size, in bytes, of a single command for this call.
     /// </summary>
-    /// <param name="constantCount">The number of root constants that each command sets.</param>
+    /// <param name="constantCount">The number of execute constants that each command sets.</param>
     /// <returns>The minimum size of a command, in bytes.</returns>
     private static int CalculateCommandSize(int constantCount) => (constantCount * sizeof(uint)) + sizeof(D3D12_DRAW_INDEXED_ARGUMENTS);
 
@@ -151,8 +152,8 @@ public unsafe sealed class GorgonIndexedExecuteCall
     /// <remarks>
     /// <inheritdoc cref="GorgonExecuteCall.CreateCpuRendering" path="/remarks/para[@type='cpu']"/>
     /// <para type="command_size">
-    /// The <see cref="GorgonExecuteBuffer.CommandSizeInBytes"/> of the <paramref name="commands"/> buffer must be at least the minimum size of a command for the call: 4 bytes for each root constant, plus 20 
-    /// bytes for the indexed draw arguments.
+    /// The <see cref="GorgonExecuteBuffer.CommandSizeInBytes"/> of the <paramref name="commands"/> buffer must be at least the minimum size of a command for the call: 4 bytes for each execute constant, plus 
+    /// 20 bytes for the indexed draw arguments.
     /// </para>
     /// <inheritdoc cref="GorgonExecuteCall.CreateCpuRendering" path="/remarks/para[@type='constants']"/>
     /// </remarks>

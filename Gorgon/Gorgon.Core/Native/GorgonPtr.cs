@@ -791,7 +791,7 @@ public unsafe readonly struct GorgonPtr<T>
 
         if (offset >= SizeInBytes)
         {
-            throw new ArgumentOutOfRangeException(nameof(offset), string.Format(Resources.GOR_ERR_INDEX_OUT_OF_RANGE, 0, SizeInBytes));
+            throw new ArgumentOutOfRangeException(nameof(offset), string.Format(Resources.GOR_ERR_INDEX_OUT_OF_RANGE, offset, SizeInBytes));
         }
 
         return ref Unsafe.AsRef<TTo>(offset + (byte*)_ptr);

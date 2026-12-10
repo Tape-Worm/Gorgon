@@ -365,6 +365,9 @@ internal partial class Program
     [STAThread]
     private static void Main()
     {
+        GorgonGraphicsFactory? factory = null;
+        GorgonGraphics? graphics = null;
+
         ApplicationConfiguration.Initialize();
 
         try
@@ -376,12 +379,12 @@ internal partial class Program
             // Create the factory used to create our graphics functionality.
             // This is required to create the primary graphics object used for accessing the GPU.
 #if DEBUG
-            using GorgonGraphicsFactory factory = new(GorgonGraphicsDebugFlags.SynchronizedCommandQueueValidation
+            factory = new(GorgonGraphicsDebugFlags.SynchronizedCommandQueueValidation
                 | GorgonGraphicsDebugFlags.GpuBasedValidation
                 | GorgonGraphicsDebugFlags.GpuBasedStateTrackingValidation
                 | GorgonGraphicsDebugFlags.ObjectTracking, log: GorgonExample.Log);
 #else
-            using GorgonGraphicsFactory factory = new(log: GorgonExample.Log);
+            factory = new(log: GorgonExample.Log);
 #endif
 
             IReadOnlyList<GorgonVideoAdapterInfo> adapters = factory.EnumerateAdapters();
@@ -392,7 +395,7 @@ internal partial class Program
                 return;
             }
 
-            using GorgonGraphics graphics = factory.CreateGraphics(adapters[0]);
+            graphics = factory.CreateGraphics(adapters[0]);
 
             if (!graphics.FormatSupport[BufferFormat.R8G8B8A8_UNorm].IsDisplayFormat)
             {
@@ -418,6 +421,9 @@ internal partial class Program
         }
         finally
         {
+            GorgonExample.UnloadResources();
+            graphics?.Dispose();
+            factory?.Dispose();
             GorgonExample.ShutDown();
         }
     }

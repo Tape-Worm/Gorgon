@@ -76,10 +76,7 @@ public enum BarrierSync
     /// Synchronize against the following GPU workloads:
     /// <list type="bullet">
     /// <item><description>Drawing instanced (indexed and otherwise) geometry.</description></item>
-    /// <item><description>Setting a root descriptor table.</description></item>
-    /// <item><description>Setting a root shader resource.</description></item>
-    /// <item><description>Setting a root read/write view.</description></item>
-    /// <item><description>Setting a root constant buffer view.</description></item>
+    /// <item><description>Setting the constants and resources used by draw calls, such as the constants written with <see cref="GorgonCommandList.WriteConstant{T}(int, in T)"/>.</description></item>
     /// </list>
     /// </para>
     /// <inheritdoc cref="GorgonGpuBuffer" path="/remarks/para[@type='uav_readwrite']"/>
@@ -198,10 +195,8 @@ public enum BarrierSync
     /// <para>
     /// <list type="bullet">
     /// <item><description>Dispatch operations.</description></item>
-    /// <item><description>Setting a <b>compute</b> root descriptor table.</description></item>
-    /// <item><description>Setting a <b>compute</b> root shader resource.</description></item>
-    /// <item><description>Setting a <b>compute</b> root read/write view.</description></item>
-    /// <item><description>Setting a <b>compute</b> root constant buffer view.</description></item>
+    /// <item><description>Setting the constants and resources used by dispatch calls, such as the constants written with 
+    /// <see cref="GorgonComputeCommandList.WriteConstant{T}(int, in T)"/>.</description></item>
     /// </list>
     /// </para>
     /// <inheritdoc cref="GorgonGpuBuffer" path="/remarks/para[@type='uav_readwrite']"/>

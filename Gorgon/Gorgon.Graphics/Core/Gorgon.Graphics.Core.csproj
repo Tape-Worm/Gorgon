@@ -67,11 +67,11 @@
       <GeneratePathProperty>true</GeneratePathProperty>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Direct3D.DXC" Version="1.9.2609.5">
+    <PackageReference Include="Microsoft.Direct3D.DXC" Version="1.10.2611.19">
       <GeneratePathProperty>true</GeneratePathProperty>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Direct3D.WARP" Version="1.0.22">
+    <PackageReference Include="Microsoft.Direct3D.WARP" Version="1.0.23">
       <GeneratePathProperty>true</GeneratePathProperty>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -103,6 +103,7 @@
       <Link>runtimes\win-x64\native\d3d10warp.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Pack>False</Pack>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </None>
     <None Include="$(PkgMicrosoft_Direct3D_WARP)\build\native\bin\x64\d3d10warp.pdb">
       <Link>runtimes\win-x64\native\d3d10warp.pdb</Link>
@@ -113,6 +114,7 @@
       <Link>runtimes\win-x86\native\d3d10warp.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Pack>False</Pack>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </None>    
     <None Include="$(PkgMicrosoft_Direct3D_WARP)\build\native\bin\win32\d3d10warp.pdb">
       <Link>runtimes\win-x86\native\d3d10warp.pdb</Link>
@@ -152,24 +154,28 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Pack>True</Pack>
       <PackagePath>runtimes\win-x64\native</PackagePath>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
     <Content Include="$(PkgMicrosoft_Direct3D_D3D12)\build\native\bin\win32\**\*.dll" Exclude="$(PkgMicrosoft_Direct3D_D3D12)\build\native\bin\win32\D3D12StateObjectCompiler.dll">
       <Link>runtimes\win-x86\native\%(FileName)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Pack>True</Pack>
       <PackagePath>runtimes\win-x86\native</PackagePath>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
     <Content Include="$(PkgMicrosoft_Direct3D_DXC)\build\native\bin\x64\**\*.dll">
       <Link>runtimes\win-x64\native\%(FileName)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Pack>True</Pack>
       <PackagePath>runtimes\win-x64\native</PackagePath>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
     <Content Include="$(PkgMicrosoft_Direct3D_DXC)\build\native\bin\x86\**\*.dll">
       <Link>runtimes\win-x86\native\%(FileName)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Pack>True</Pack>
       <PackagePath>runtimes\win-x86\native</PackagePath>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
 </ItemGroup>
   

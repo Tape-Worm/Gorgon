@@ -24,6 +24,7 @@
 // Created: Sunday, December 30, 2012 10:25:22 AM
 // 
 
+using System;
 using System.Drawing;
 using System.Numerics;
 using Gorgon.Graphics.Core;
@@ -41,9 +42,9 @@ internal class Sphere
     private Matrix4x4 _orientation;
 
     /// <summary>
-    /// Property to return the radius of the sphere.
+    /// Property to return the diameter of the sphere.
     /// </summary>
-    public float Radius
+    public float Diameter
     {
         get;
         private set;
@@ -54,26 +55,26 @@ internal class Sphere
     /// </summary>
     /// <param name="vertexData">Pointer to the buffer that will hold the vertex data.</param>
     /// <param name="indexData">Pointer to the buffer that will hold the index data.</param>
-    /// <param name="radius">Radius of the sphere.</param>
+    /// <param name="diameter">Diameter of the sphere.</param>
     /// <param name="textureCoordinates">Texture coordinates for the sphere.</param>
     /// <param name="ringCount">Number of rings in the sphere.</param>
     /// <param name="segmentCount">Number of segments in the sphere.</param>
-    private void GetVertices(GorgonVertexPosNormUvTangent[] vertexData, int[] indexData, float radius, RectangleF textureCoordinates, int ringCount, int segmentCount)
+    private void GetVertices(GorgonVertexPosNormUvTangent[] vertexData, int[] indexData, float diameter, RectangleF textureCoordinates, int ringCount, int segmentCount)
     {
         int index = 0; // Current index.
         int vertexOffset = 0;
         int indexOffset = 0;
-        float deltaRingAngle = ((float)System.Math.PI) / ringCount;
-        float deltaSegAngle = (((float)System.Math.PI) * 2.0f) / segmentCount;
+        float deltaRingAngle = (MathF.PI) / ringCount;
+        float deltaSegAngle = ((MathF.PI) * 2.0f) / segmentCount;
 
-        Radius = radius;
+        Diameter = diameter;
 
         // Build our sphere.
         for (int ring = 0; ring <= ringCount; ring++)
         {
             float ringAngle = ring * deltaRingAngle;
-            radius = ringAngle.Sin() * 0.5f * Radius;
-            float radiusY = ringAngle.Cos() * Radius * 0.5f;
+            float radius = ringAngle.Sin() * 0.5f * Diameter;
+            float radiusY = ringAngle.Cos() * Diameter * 0.5f;
 
             for (int segment = 0; segment <= segmentCount; segment++)
             {
@@ -121,12 +122,12 @@ internal class Sphere
     /// Initializes a new instance of the <see cref="Sphere" /> class.
     /// </summary>
     /// <param name="graphics">Graphics interface to use.</param>
-    /// <param name="radius">Radius of the sphere</param>
+    /// <param name="diameter">Diameter of the sphere</param>
     /// <param name="textureCoordinates">The texture coordinates to apply to the sphere.</param>
     /// <param name="angle">The angle of rotation, in degrees.</param>
     /// <param name="ringCount">Number of rings in the sphere.</param>
     /// <param name="segmentCount">Number of segments in the sphere.</param>
-    public Sphere(GorgonGraphics graphics, float radius, RectangleF textureCoordinates, Vector3 angle, int ringCount = 8, int segmentCount = 16)
+    public Sphere(GorgonGraphics graphics, float diameter, RectangleF textureCoordinates, Vector3 angle, int ringCount = 8, int segmentCount = 16)
         : base(graphics)
     {
 
@@ -144,7 +145,7 @@ internal class Sphere
 
         GetVertices(vertexData,
                     indexData,
-                    radius,
+                    diameter,
                     textureCoordinates,
                     ringCount,
                     segmentCount);

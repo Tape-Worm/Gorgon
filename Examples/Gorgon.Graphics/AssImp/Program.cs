@@ -402,6 +402,9 @@ internal class Program
     [STAThread]
     static void Main()
     {
+        GorgonGraphicsFactory? factory = null;
+        GorgonGraphics? graphics = null;
+
         // To customize application configuration such as set high DPI settings or default font,
         // see https://aka.ms/applicationconfiguration.
         ApplicationConfiguration.Initialize();
@@ -415,12 +418,12 @@ internal class Program
             // Create the factory used to create our graphics functionality.
             // This is required to create the primary graphics object used for accessing the GPU.
 #if DEBUG
-            using GorgonGraphicsFactory factory = new(GorgonGraphicsDebugFlags.SynchronizedCommandQueueValidation
+            factory = new(GorgonGraphicsDebugFlags.SynchronizedCommandQueueValidation
                 | GorgonGraphicsDebugFlags.GpuBasedValidation
                 | GorgonGraphicsDebugFlags.GpuBasedStateTrackingValidation
                 | GorgonGraphicsDebugFlags.ObjectTracking, log: GorgonExample.Log);
 #else
-            using GorgonGraphicsFactory factory = new(log: GorgonExample.Log);
+            factory = new(log: GorgonExample.Log);
 #endif     
 
             // Now we create and enumerate the list of video devices installed in the computer.
@@ -439,7 +442,7 @@ internal class Program
                 return;
             }
 
-            using GorgonGraphics graphics = factory.CreateGraphics(adapters[0]);
+            graphics = factory.CreateGraphics(adapters[0]);
 
             // Check to ensure that we can support the format required for our swap chain.
             // If a video device can't support this format, then the odds are good it won't render anything. Since we're asking for a very common display format, this will 
@@ -473,6 +476,9 @@ internal class Program
         }
         finally
         {
+            GorgonExample.UnloadResources();
+            graphics?.Dispose();
+            factory?.Dispose();
             GorgonExample.ShutDown();
         }
     }

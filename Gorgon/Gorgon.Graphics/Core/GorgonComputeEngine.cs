@@ -138,6 +138,8 @@ public unsafe class GorgonComputeEngine
 
         if (disposing)
         {
+            this.UnregisterDisposable(Graphics);
+
             Log.Print("Waiting for GPU to finish work...", LoggingLevel.Intermediate);
 
             GorgonTimer sw = new();
@@ -479,5 +481,7 @@ public unsafe class GorgonComputeEngine
         Graphics = graphics;
         _commandListPool = new(this);
         _rootSignature = new ComPtr<ID3D12RootSignature>(graphics.D3DRootSignature);
-    }    
+
+        this.RegisterDisposable(graphics);
+    }
 }

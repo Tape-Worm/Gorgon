@@ -1247,13 +1247,13 @@ public sealed unsafe class GorgonCommandList
     /// Like a draw call, every command uses the state on the execute call, along with the render targets, viewports, scissor rectangles and constants set on this command list.
     /// </para>
     /// <para>
-    /// Every command in the buffer must contain its root constants, followed by all of the draw arguments. See <see cref="GorgonExecuteCall"/> for the layout of a command, and examples of writing 
+    /// Every command in the buffer must contain its execute constants, followed by all of the draw arguments. See <see cref="GorgonExecuteCall"/> for the layout of a command, and examples of writing 
     /// commands on the CPU and on the GPU.
     /// </para>
     /// <para type="execute">
     /// <note type="important">
     /// <para>
-    /// Once the call is executed, the root constants set by its commands are reset to 0. Draws recorded after the call that read those constants will receive 0.
+    /// Once the call is executed, the execute constants set by its commands are reset to 0. Draws recorded after the call that read those constants will receive 0.
     /// </para>
     /// </note>
     /// </para>
@@ -1298,7 +1298,7 @@ public sealed unsafe class GorgonCommandList
     /// <remarks>
     /// <inheritdoc cref="Execute(GorgonExecuteCall)" path="/remarks/para[@type='execute']"/>
     /// <para>
-    /// Every command in the buffer must contain its root constants, followed by all of the indexed draw arguments. See <see cref="GorgonIndexedExecuteCall"/> for the layout of a command, and 
+    /// Every command in the buffer must contain its execute constants, followed by all of the indexed draw arguments. See <see cref="GorgonIndexedExecuteCall"/> for the layout of a command, and 
     /// <see cref="GorgonExecuteCall"/> for examples of writing commands on the CPU and on the GPU. Every command reads its indices from the <see cref="GorgonIndexedExecuteCall.IndexBuffer"/>.
     /// </para>
     /// </remarks>
@@ -1361,13 +1361,13 @@ public sealed unsafe class GorgonCommandList
     /// lesser of the <see cref="GorgonComputeExecuteCall.CommandExecutionCount"/>, and the value of the counter selected by the <see cref="GorgonComputeExecuteCall.CounterIndex"/>.
     /// </para>
     /// <para type="execute">
-    /// Like a dispatch call, every command uses the state on the execute call, along with the constants set on this command list. Every command in the buffer must contain its root constants, followed by 
+    /// Like a dispatch call, every command uses the state on the execute call, along with the constants set on this command list. Every command in the buffer must contain its execute constants, followed by 
     /// the three thread group counts. See <see cref="GorgonComputeExecuteCall"/> for the layout of a command.
     /// </para>
     /// <para type="execute">
     /// <note type="important">
     /// <para>
-    /// Once the call is executed, the root constants set by its commands are reset to 0. Dispatches recorded after the call that read those constants will receive 0.
+    /// Once the call is executed, the execute constants set by its commands are reset to 0. Dispatches recorded after the call that read those constants will receive 0.
     /// </para>
     /// </note>
     /// </para>

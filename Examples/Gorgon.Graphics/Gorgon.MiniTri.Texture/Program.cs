@@ -189,17 +189,17 @@ internal class Program
     {
         // Define the points that make up our triangle.
         // We'll push it back half a unit along the Z-Axis so that we can see it.
-        MiniTriVertex[] vertices = [
-                           new MiniTriVertex(new Vector4(0, 0.5f, 1.0f, 1.0f), texture.ToTexel(new GorgonPoint(128, 3))),
-                           new MiniTriVertex(new Vector4(0.5f, -0.5f, 1.0f, 1.0f), texture.ToTexel(new GorgonPoint(230, 252))),
-                           new MiniTriVertex(new Vector4(-0.5f, -0.5f, 1.0f, 1.0f), texture.ToTexel(new GorgonPoint(23, 252)))
+        GorgonVertexPosUv[] vertices = [
+                           new GorgonVertexPosUv(new Vector4(0, 0.5f, 1.0f, 1.0f), texture.ToTexel(new GorgonPoint(128, 3))),
+                           new GorgonVertexPosUv(new Vector4(0.5f, -0.5f, 1.0f, 1.0f), texture.ToTexel(new GorgonPoint(230, 252))),
+                           new GorgonVertexPosUv(new Vector4(-0.5f, -0.5f, 1.0f, 1.0f), texture.ToTexel(new GorgonPoint(23, 252)))
                        ];
 
         // Create the vertex buffer.
         //
         // This will be responsible for sending vertex data to the GPU. The buffer size is specified in bytes, so we need to ensure it has enough room to hold all 
         // 3 vertices.
-        GorgonStructuredBufferView vertexBuffer = GorgonStructuredBufferView.CreateStructuredBuffer<MiniTriVertex>(graphics, "MiniTri Vertex Buffer", vertices.Length);
+        GorgonStructuredBufferView vertexBuffer = GorgonStructuredBufferView.CreateStructuredBuffer<GorgonVertexPosUv>(graphics, "MiniTri Vertex Buffer", vertices.Length);
 
         // Now we fill the vertex buffer with the vertex data.
         // We do this with an object known as a command list, which we use to instruct the GPU to copy data from system memory, up to the GPUs memory.

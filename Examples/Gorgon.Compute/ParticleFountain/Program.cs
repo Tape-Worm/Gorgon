@@ -47,23 +47,6 @@ namespace Gorgon.Examples;
 internal class Program
     : IDisposable
 {
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Vertex
-    {
-        /// <summary>
-        /// The position of the vertex in object space.
-        /// </summary>
-        public Vector4 Position;
-        /// <summary>
-        /// The diffuse color of the vertex.
-        /// </summary>
-        public GorgonColor Diffuse;
-        /// <summary>
-        /// The texture coordinates for the vertex.
-        /// </summary>
-        public Vector2 UV;
-    }
-
     /// <summary>
     /// GPU data for rendering the group layer.
     /// </summary>
@@ -493,7 +476,7 @@ internal class Program
         const float tileSize = 32.0f;
 
         int[] indices = new int[(divisions * divisions) * 6];
-        Vertex[] vertices = new Vertex[(divisions + 1) * (divisions + 1)];
+        GorgonVertexPosColorUv[] vertices = new GorgonVertexPosColorUv[(divisions + 1) * (divisions + 1)];
         int indexCount = 0;
         float increment = rectSize / divisions;
         float uvIncrement = tileSize / divisions;
@@ -509,10 +492,10 @@ internal class Program
 
             for (int x = 0; x <= divisions; ++x)
             {
-                vertices[x + z * (divisions + 1)] = new Vertex()
+                vertices[x + z * (divisions + 1)] = new GorgonVertexPosColorUv()
                 {
                     Position = new Vector4(vx, 0, vz, 1.0f),
-                    Diffuse = new GorgonColor(0.2f, 0.2f, 0.2f),
+                    Color = new GorgonColor(0.2f, 0.2f, 0.2f),
                     UV = new Vector2(ux, uy)
                 };
 
@@ -542,7 +525,7 @@ internal class Program
             }
         }
 
-        GorgonStructuredBufferView vertexBuffer = GorgonStructuredBufferView.CreateStructuredBuffer<Vertex>(_graphics, "Particle Fountain", vertices.Length);
+        GorgonStructuredBufferView vertexBuffer = GorgonStructuredBufferView.CreateStructuredBuffer<GorgonVertexPosColorUv>(_graphics, "Particle Fountain", vertices.Length);
         GorgonIndexBuffer indexBuffer = new(_graphics, "Particle Fountain IB", new GorgonIndexBufferInfo(sizeof(int) * indices.Length, true));
 
         GorgonCommandList list = _graphics.GetCommandList("Particle Fountain Upload")
@@ -859,6 +842,9 @@ internal class Program
     [STAThread]
     static void Main()
     {
+        GorgonGraphicsFactory? factory = null;
+        GorgonGraphics? graphics = null;
+
         // To customize application configuration such as set high DPI settings or default font,
         // see https://aka.ms/applicationconfiguration.
         ApplicationConfiguration.Initialize();
@@ -872,12 +858,12 @@ internal class Program
             // Create the factory used to create our graphics functionality.
             // This is required to create the primary graphics object used for accessing the GPU.
 #if DEBUG
-            using GorgonGraphicsFactory factory = new(GorgonGraphicsDebugFlags.SynchronizedCommandQueueValidation
+            factory = new(GorgonGraphicsDebugFlags.SynchronizedCommandQueueValidation
                 | GorgonGraphicsDebugFlags.GpuBasedValidation
                 | GorgonGraphicsDebugFlags.GpuBasedStateTrackingValidation
                 | GorgonGraphicsDebugFlags.ObjectTracking, log: GorgonExample.Log);
 #else
-            using GorgonGraphicsFactory factory = new(log: GorgonExample.Log);
+            factory = new(log: GorgonExample.Log);
 #endif     
 
             // Now we create and enumerate the list of video devices installed in the computer.
@@ -896,7 +882,7 @@ internal class Program
                 return;
             }
 
-            using GorgonGraphics graphics = factory.CreateGraphics(adapters[0]);
+            graphics = factory.CreateGraphics(adapters[0]);
 
             // Check to ensure that we can support the format required for our swap chain.
             // If a video device can't support this format, then the odds are good it won't render anything. Since we're asking for a very common display format, this will 
@@ -930,6 +916,9 @@ internal class Program
         }
         finally
         {
+            GorgonExample.UnloadResources();
+            graphics?.Dispose();
+            factory?.Dispose();
             GorgonExample.ShutDown();
         }
     }

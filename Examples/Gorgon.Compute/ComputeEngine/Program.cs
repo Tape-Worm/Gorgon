@@ -246,6 +246,8 @@ internal class Program
         GorgonStructuredBufferRwView? outputView = null;
         GorgonGpuBuffer? intInputBuffer = null;
         GorgonGpuBuffer? floatInputBuffer = null;
+        GorgonGraphicsFactory? factory = null;
+        GorgonGraphics? graphics = null;
 
         IGorgonLog log = new GorgonTextFileLog("ComputeEngine", "Tape_Worm", typeof(Program).Assembly.GetName().Version);
         log.LogStart(new GorgonComputerInfo());
@@ -268,12 +270,12 @@ internal class Program
             // Create the factory used to create our graphics functionality.
             // This is required to create the primary graphics object used for accessing the GPU.
 #if DEBUG
-            using GorgonGraphicsFactory factory = new(GorgonGraphicsDebugFlags.SynchronizedCommandQueueValidation
+            factory = new(GorgonGraphicsDebugFlags.SynchronizedCommandQueueValidation
                 | GorgonGraphicsDebugFlags.GpuBasedValidation
                 | GorgonGraphicsDebugFlags.GpuBasedStateTrackingValidation
                 | GorgonGraphicsDebugFlags.ObjectTracking, log: log);
 #else
-            using GorgonGraphicsFactory factory = new(log: log);
+            factory = new(log: log);
 #endif     
             Console.WriteLine("Enumerating video devices...");
             
@@ -290,7 +292,7 @@ internal class Program
                 return;
             }
 
-            using GorgonGraphics graphics = factory.CreateGraphics(deviceList[0]);
+            graphics = factory.CreateGraphics(deviceList[0]);
             using GorgonComputePsoFactory psoFactory = new(graphics);
 
             // Finally, the star of the show, the compute engine.
@@ -369,6 +371,8 @@ internal class Program
             floatInputBuffer?.Dispose();
             intInputBuffer?.Dispose();
             outputView?.Dispose();
+            graphics?.Dispose();
+            factory?.Dispose();
 
             log.LogEnd();
         }

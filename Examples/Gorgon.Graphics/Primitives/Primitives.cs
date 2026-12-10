@@ -410,7 +410,6 @@ internal class Primitives
 
         Vector3 cameraDir = ProcessKeys();
         ProcessMouse();
-        //Vector3 cameraDir = Vector3.Zero;
 
         Triangle triangle = (Triangle)_meshes["Triangle"];
         Plane plane = (Plane)_meshes["Plane"];
