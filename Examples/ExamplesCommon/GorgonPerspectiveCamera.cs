@@ -59,7 +59,7 @@ public class GorgonPerspectiveCamera(Vector2 viewDimensions, float minDepth = 0.
     // The translation matrix.
     private Matrix4x4 _translate = Matrix4x4.Identity;
     // The quaternion representing the rotation of the camera.
-    private Quaternion _rotationQuat;
+    private Quaternion _rotationQuat = Quaternion.Identity;
 
     // The field of view for the camera.
 

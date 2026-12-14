@@ -67,9 +67,9 @@ namespace Gorgon.Examples;
 /// - W/S: Move forward/backward
 /// - A/D: Move left/right
 /// - Q/E: Move up/down
-/// - Hold the right mouse button and move the mouse: Look around
-/// - Arrow keys: Turn left/right and look up/down
-/// - Page Up/Page Down: Roll
+/// - Hold the right mouse button and move the mouse: Pitch up/down and roll left/right
+/// - Arrow keys: Roll left/right and pitch up/down
+/// - Page Up/Page Down: Turn left/right
 /// - F: Freeze the culling. The camera keeps moving, but the asteroids are culled against the view from the moment F was pressed. Turn around to see the asteroids that are not being drawn
 /// - T: Tint each level of the LOD a different colour.
 /// - Escape: Exit
@@ -111,8 +111,8 @@ internal partial class Program
         if ((_mouse.Buttons & MouseButtons.Button2) == MouseButtons.Button2)
         {
             GorgonPoint delta = _mouse.DeltaPosition;
-            _cameraRotation.X += delta.Y.Sign();
-            _cameraRotation.Y += delta.X.Sign();
+            _cameraRotation.X -= delta.Y.Sign();
+            _cameraRotation.Z -= delta.X.Sign();
         }
     }
 
@@ -139,27 +139,27 @@ internal partial class Program
 
         if (_keyboard[VirtualKeys.Left])
         {
-            _cameraRotation.Y -= 40.0f * GorgonTiming.Delta;
+            _cameraRotation.Z += 40.0f * GorgonTiming.Delta;
         }
         else if (_keyboard[VirtualKeys.Right])
         {
-            _cameraRotation.Y += 40.0f * GorgonTiming.Delta;
+            _cameraRotation.Z -= 40.0f * GorgonTiming.Delta;
         }
         if (_keyboard[VirtualKeys.Up])
         {
-            _cameraRotation.X -= 40.0f * GorgonTiming.Delta;
+            _cameraRotation.X += 40.0f * GorgonTiming.Delta;
         }
         else if (_keyboard[VirtualKeys.Down])
         {
-            _cameraRotation.X += 40.0f * GorgonTiming.Delta;
+            _cameraRotation.X -= 40.0f * GorgonTiming.Delta;
         }
         if (_keyboard[VirtualKeys.PageUp])
         {
-            _cameraRotation.Z -= 40.0f * GorgonTiming.Delta;
+            _cameraRotation.Y -= 40.0f * GorgonTiming.Delta;
         }
         else if (_keyboard[VirtualKeys.PageDown])
         {
-            _cameraRotation.Z += 40.0f * GorgonTiming.Delta;
+            _cameraRotation.Y += 40.0f * GorgonTiming.Delta;
         }
         if (_keyboard[VirtualKeys.D])
         {
@@ -197,11 +197,11 @@ internal partial class Program
     {
         Debug.Assert(_asteroids is not null, "No asteroid renderer");
 
-        // Movement is relative to where the camera is facing, so we turn the camera's own forward, right and up directions by its rotation, and move along those.
-        _asteroids.Camera.RotateEuler(_cameraRotation.Y, _cameraRotation.X, _cameraRotation.Z);
+        Quaternion yawPitchRoll = Quaternion.CreateFromYawPitchRoll(_cameraRotation.Y.ToRadians(), _cameraRotation.X.ToRadians(), _cameraRotation.Z.ToRadians());
+        Quaternion combined = Quaternion.Concatenate(yawPitchRoll, _asteroids.Camera.Rotation);
+        _asteroids.Camera.Rotation = Quaternion.Normalize(combined);
 
-        Quaternion camRotationQ = _asteroids.Camera.Rotation;
-        Matrix4x4 camRotation = Matrix4x4.CreateFromQuaternion(camRotationQ);
+        Matrix4x4 camRotation = Matrix4x4.CreateFromQuaternion(_asteroids.Camera.Rotation);
         Vector3 unitZ = Vector3.UnitZ;
         Vector3 forward = Vector3.Transform(unitZ, camRotation);
         Vector3 right;
@@ -249,6 +249,8 @@ internal partial class Program
         {
             _asteroids.Camera.Position = new Vector3(_asteroids.Camera.Position.X, _asteroids.Camera.Position.Y, -Asteroids.RegionSize);
         }
+
+        _cameraRotation = Vector3.Zero;
     }
 
     /// <summary>
