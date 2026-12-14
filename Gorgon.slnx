@@ -87,6 +87,7 @@
   <Project Path="Gorgon/Gorgon.Core.Windows/Gorgon.Core.Windows.csproj" />
   <Project Path="Gorgon/Gorgon.Core/Gorgon.Core.csproj" />
   <Project Path="Gorgon/Gorgon.Graphics/Core/Gorgon.Graphics.Core.csproj" />
+  <Project Path="Gorgon/Gorgon.Graphics/Fonts/Gorgon.Graphics.Fonts.csproj" />
   <Project Path="Gorgon/Gorgon.Graphics/Imaging.Codecs.Plugins/Gorgon.Graphics.Imaging.Codecs.Plugins.csproj" />
   <Project Path="Gorgon/Gorgon.Graphics/Imaging.GdiPlus/Gorgon.Graphics.Imaging.GdiPlus.csproj" />
   <Project Path="Gorgon/Gorgon.Graphics/Imaging/Gorgon.Graphics.Imaging.csproj" />
